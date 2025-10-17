@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Viruses</h1>
+<p class="lead">Pick a virus to see its codon usage, its amino acid profile, and which foods to prefer or avoid.</p>
+
+{% if viruses %}
+<div class="grid virus-grid">
+{% for virus in viruses %}
+  <a class="card virus-card" href="{{ url_for('virus', key=virus.key) }}">
+    <div class="name">{{ virus.name }}</div>
+    <div class="muted" style="margin-top:6px">{{ "%.2f"|format(virus.size_mb) }} MB</div>
+  </a>
+{% endfor %}
+</div>
+{% else %}
+<div class="card empty">
+  No FASTA files found. Put viral genomes (.fna, .fa, .fasta, optionally .gz) in <code>{{ virus_dir }}</code>.
+</div>
+{% endif %}
+
+<h2>Food dictionary</h2>
+<p class="lead">Each food is a reference genome from NCBI RefSeq. The app translates its genes and compares the amino acids with an average protein.</p>
+
+{% if foods %}
+<div class="card" style="padding:0; overflow-x:auto">
+<table>
+  <thead><tr><th>Food</th><th>Species</th><th>Group</th><th>Genome file</th></tr></thead>
+  <tbody>
+  {% for food in foods %}
+    <tr>
+      <td><b>{{ food.label }}</b></td>
+      <td class="mono">{{ food.species or "—" }}</td>
+      <td>{{ food.group }}</td>
+      <td class="mono muted">{{ food.file }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="card empty">No food genomes found in <code>{{ food_dir }}</code>.</div>
+{% endif %}
+{% endblock %}

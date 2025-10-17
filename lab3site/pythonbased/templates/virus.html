@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('index') }}">&larr; All viruses</a></div>
+<h1>{{ profile.name }}</h1>
+<p class="lead">Genes were found in all six reading frames (ATG to a stop codon, at least {{ min_codons }} codons). Only essential amino acids come from food, so those drive the diet.</p>
+
+<div class="grid stats">
+  <div class="card stat"><div class="label">Sequence length</div><div class="value">{{ "{:,}".format(profile.sequence_length) }}</div></div>
+  <div class="card stat"><div class="label">Valid 3-base windows</div><div class="value">{{ "{:,}".format(profile.valid_windows) }}</div></div>
+  <div class="card stat"><div class="label">Skipped windows</div><div class="value">{{ "{:,}".format(profile.skipped_windows) }}</div></div>
+  <div class="card stat"><div class="label">Genes found</div><div class="value">{{ "{:,}".format(profile.orf_count) }}</div></div>
+</div>
+
+<h2>Diet verdict</h2>
+{% if diet.targets %}
+<div class="banner">
+  <b>Overused essential amino acids:</b>
+  {% for target in diet.targets %}<span class="pill bad">{{ target.name }} ×{{ "%.2f"|format(target.virus_ratio) }}</span>{% endfor %}
+</div>
+
+<div class="grid two" style="margin-top:14px">
+  <section class="card">
+    <div class="section-title">
+      <h3>Prefer</h3>
+      <span class="pill good">low in the overused amino acids</span>
+    </div>
+    {% for food in diet.prefer %}
+    <div class="food">
+      <header>
+        <div>
+          <b>{{ food.label }}</b>
+          <div class="species">{{ food.species }} · {{ food.group }}</div>
+        </div>
+        <span class="pill good">score {{ "%.2f"|format(food.score) }}×</span>
+      </header>
+      <ul>
+        {% for reason in food.reasons %}
+        <li>{{ reason.name }}: {{ "%.2f"|format(reason.ratio) }}× average ({{ reason.direction }})</li>
+        {% endfor %}
+      </ul>
+      <p class="analysis">{{ food.analysis }}</p>
+    </div>
+    {% else %}
+    <p class="muted">No foods to show.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="section-title">
+      <h3>Avoid</h3>
+      <span class="pill bad">rich in the overused amino acids</span>
+    </div>
+    {% for food in diet.avoid %}
+    <div class="food">
+      <header>
+        <div>
+          <b>{{ food.label }}</b>
+          <div class="species">{{ food.species }} · {{ food.group }}</div>
+        </div>
+        <span class="pill bad">score {{ "%.2f"|format(food.score) }}×</span>
+      </header>
+      <ul>
+        {% for reason in food.reasons %}
+        <li>{{ reason.name }}: {{ "%.2f"|format(reason.ratio) }}× average ({{ reason.direction }})</li>
+        {% endfor %}
+      </ul>
+      <p class="analysis">{{ food.analysis }}</p>
+    </div>
+    {% else %}
+    <p class="muted">No foods to show.</p>
+    {% endfor %}
+  </section>
+</div>
+{% elif diet.total == 0 %}
+<div class="card empty">No food genomes found. Put FASTA files of foods in <code>{{ food_dir }}</code> and reload.</div>
+{% else %}
+<div class="card empty">No essential amino acid is overused in this virus, so there is nothing to avoid.</div>
+{% endif %}
+
+<h2>Amino acids</h2>
+<p class="lead">Virus share compared with an average protein (UniProt/Swiss-Prot). The bar's centre line is 1.0; red bars are above average, green below.</p>
+<div class="card" style="padding:0; overflow-x:auto">
+<table>
+  <thead>
+    <tr><th>Amino acid</th><th class="num">Virus</th><th class="num">Average</th><th>Ratio</th><th>Essential</th></tr>
+  </thead>
+  <tbody>
+  {% for row in amino_rows %}
+    <tr>
+      <td><b>{{ row.name }}</b> <span class="muted mono">{{ row.aa }}</span></td>
+      <td class="num">{{ "%.2f"|format(row.observed) }}%</td>
+      <td class="num">{{ "%.2f"|format(row.reference) }}%</td>
+      <td style="min-width:180px">
+        <div class="bar"><span class="{{ 'up' if row.ratio > 1 else 'down' }}" style="width: {{ [row.ratio / 2 * 100, 100] | min }}%"></span></div>
+        <span class="muted" style="font-size:.85rem">{{ "%.2f"|format(row.ratio) }}×</span>
+      </td>
+      <td>{% if row.essential %}<span class="pill">essential</span>{% else %}<span class="muted">no</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Codons</h2>
+<div class="card">
+  <h3>Top 10 codons</h3>
+  <table class="mono">
+    <thead><tr><th>Codon</th><th class="num">Count</th><th class="num">Frequency</th></tr></thead>
+    <tbody>
+    {% for row in top %}
+      <tr><td>{{ row.codon }}</td><td class="num">{{ "{:,}".format(row.count) }}</td><td class="num">{{ "%.4f"|format(row.frequency) }}%</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <details>
+    <summary>All 64 codons</summary>
+    <table class="mono">
+      <thead><tr><th>Codon</th><th class="num">Count</th><th class="num">Frequency</th></tr></thead>
+      <tbody>
+      {% for row in all_codons %}
+        <tr><td>{{ row.codon }}</td><td class="num">{{ "{:,}".format(row.count) }}</td><td class="num">{{ "%.4f"|format(row.frequency) }}%</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</div>
+{% endblock %}
