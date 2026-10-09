@@ -1,13 +1,13 @@
 package lab2;
 
-public class BioTranslation {
+public class GeneticCode {
 
     public enum AminoAcid {
         Phe, Leu, Ile, Met, Val, Ser, Pro, Thr, Ala, Tyr,
         His, Gln, Asn, Lys, Asp, Glu, Cys, Trp, Arg, Gly, Stop
     }
 
-    public enum Trio {
+    public enum Codon {
         UUU(AminoAcid.Phe), UUC(AminoAcid.Phe), UUA(AminoAcid.Leu), UUG(AminoAcid.Leu),
         UCU(AminoAcid.Ser), UCC(AminoAcid.Ser), UCA(AminoAcid.Ser), UCG(AminoAcid.Ser),
         UAU(AminoAcid.Tyr), UAC(AminoAcid.Tyr), UAA(AminoAcid.Stop), UAG(AminoAcid.Stop),
@@ -30,7 +30,7 @@ public class BioTranslation {
 
         private final AminoAcid aminoAcid;
 
-        Trio(AminoAcid aminoAcid) {
+        Codon(AminoAcid aminoAcid) {
             this.aminoAcid = aminoAcid;
         }
 
