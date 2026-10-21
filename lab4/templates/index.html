@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Genome rebuild · lab 4</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1d2433;
+      --muted: #667085;
+      --line: #e3e8f0;
+      --accent: #3b6cf6;
+      --accent-soft: #e8efff;
+      --ok: #16a34a;
+      --ok-soft: #e7f8ee;
+      --warn: #d97706;
+      --warn-soft: #fff4e0;
+      --bad: #dc2626;
+      --bad-soft: #fdeaea;
+      --mono: "Cascadia Code", Consolas, "Courier New", monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f1420;
+        --card: #171e2e;
+        --text: #e6eaf3;
+        --muted: #8b95a8;
+        --line: #26304a;
+        --accent: #7b9cff;
+        --accent-soft: #1f2a4a;
+        --ok: #4ade80;
+        --ok-soft: #14301f;
+        --warn: #fbbf24;
+        --warn-soft: #3a2c10;
+        --bad: #f87171;
+        --bad-soft: #3a1717;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1420;
+      --card: #171e2e;
+      --text: #e6eaf3;
+      --muted: #8b95a8;
+      --line: #26304a;
+      --accent: #7b9cff;
+      --accent-soft: #1f2a4a;
+      --ok: #4ade80;
+      --ok-soft: #14301f;
+      --warn: #fbbf24;
+      --warn-soft: #3a2c10;
+      --bad: #f87171;
+      --bad-soft: #3a1717;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { font-size: 26px; margin: 0 0 4px; }
+    h2 { font-size: 18px; margin: 0 0 12px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+    input, select {
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      width: 100%;
+    }
+    input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    button {
+      font: inherit;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 18px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    .hint { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+    .errors {
+      background: var(--bad-soft);
+      color: var(--bad);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+    }
+    .errors p { margin: 4px 0; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+    .stat .value { font-size: 22px; font-weight: 700; }
+    .stat .label { font-size: 13px; color: var(--muted); }
+    .finding {
+      border-left: 4px solid var(--warn);
+      background: var(--warn-soft);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .finding.bad { border-left-color: var(--bad); background: var(--bad-soft); }
+    .finding h3 { margin: 0 0 4px; font-size: 15px; }
+    .finding p { margin: 0; font-size: 14px; }
+    .ok {
+      border-left: 4px solid var(--ok);
+      background: var(--ok-soft);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .ok h3 { margin: 0 0 4px; font-size: 15px; color: var(--ok); }
+    .ok p { margin: 0; font-size: 14px; }
+    .chart { width: 100%; height: 170px; display: block; }
+    .legend { font-size: 13px; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .mono { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+    .sample-list { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+    .sample-row { display: grid; grid-template-columns: 70px 60px 1fr; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+    .sample-row:nth-child(odd) { background: var(--bg); }
+    .sample-row .n { color: var(--muted); font-size: 13px; }
+    summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+    ol, ul { padding-left: 20px; margin: 8px 0; }
+    li { margin-bottom: 6px; }
+    .answer strong { color: var(--accent); }
+    footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 32px; }
+    @media (max-width: 560px) {
+      .sample-row { grid-template-columns: 50px 50px 1fr; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Rebuilding a virus genome from random samples</h1>
+  <p class="sub">Lab 4 · cut the genome into random fragments, keep only the fragments, and try to glue them back together.</p>
+
+  <form class="card" method="get" action="/">
+    <div class="form-grid">
+      <label>Genome
+        <select name="genome">
+          {% for genome in genomes %}
+          <option value="{{ genome }}" {% if genome == form.genome %}selected{% endif %}>{{ genome }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Number of samples
+        <input type="number" name="count" min="1" max="{{ max_count }}" value="{{ form.count }}">
+      </label>
+      <label>Shortest sample (bp)
+        <input type="number" name="min_len" min="1" value="{{ form.min_len }}">
+      </label>
+      <label>Longest sample (bp)
+        <input type="number" name="max_len" min="1" value="{{ form.max_len }}">
+      </label>
+      <label>Minimum overlap (bp)
+        <input type="number" name="min_overlap" min="5" value="{{ form.min_overlap }}">
+      </label>
+      <label>Seed (blank = random)
+        <input type="number" name="seed" value="{{ form.seed }}">
+      </label>
+      <button type="submit">Sample &amp; rebuild</button>
+    </div>
+    <p class="hint">Samples start at a random position and have a random length between the shortest and longest value. The same seed gives the same samples.</p>
+  </form>
+
+  {% if errors %}
+  <div class="errors">
+    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if view %}
+  {% set report = view.report %}
+
+  <div class="stats">
+    <div class="stat"><div class="value">{{ "{:,}".format(report.sample_count) }}</div><div class="label">samples drawn</div></div>
+    <div class="stat"><div class="value">{{ "%.1f"|format(report.mean_depth) }}×</div><div class="label">mean coverage</div></div>
+    <div class="stat"><div class="value">{{ report.contig_count }}</div><div class="label">contigs rebuilt</div></div>
+    <div class="stat"><div class="value">{{ "{:,}".format(report.longest) }}</div><div class="label">longest contig (of {{ "{:,}".format(report.genome_length) }} bp)</div></div>
+    <div class="stat"><div class="value">{{ report.uncovered_bases }}</div><div class="label">bases never sampled</div></div>
+    <div class="stat"><div class="value">{{ report.wrong_joins }}</div><div class="label">wrong joins</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Diagnosis</h2>
+    {% if report.exact %}
+      <div class="ok">
+        <h3>Exact rebuild</h3>
+        <p>All {{ "{:,}".format(report.genome_length) }} bases were recovered in the original order.</p>
+      </div>
+    {% endif %}
+    {% for level, title, text in view.findings %}
+      <div class="finding {{ 'bad' if level == 'bad' else '' }}">
+        <h3>{{ title }}</h3>
+        <p>{{ text }}</p>
+      </div>
+    {% endfor %}
+    {% if not view.findings and not report.exact %}
+      <p>The rebuild is shorter than the genome, but no specific cause was found.</p>
+    {% endif %}
+    <p class="hint">Samples kept after removing ones that sit completely inside another sample: {{ "{:,}".format(report.kept_count) }}. Overlap joins found: {{ "{:,}".format(report.join_candidates) }}, accepted: {{ "{:,}".format(report.join_accepted) }}.</p>
+  </div>
+
+  <div class="card">
+    <h2>Coverage along the genome</h2>
+    <svg class="chart" viewBox="0 0 {{ view.chart|length * 10 }} 170" preserveAspectRatio="none" role="img" aria-label="Sample depth along the genome">
+      {% set peak = view.chart|max %}
+      {% for depth in view.chart %}
+        {% if depth == 0 %}
+          <rect x="{{ loop.index0 * 10 }}" y="0" width="9" height="170" fill="#dc2626" opacity="0.35"></rect>
+        {% else %}
+          <rect x="{{ loop.index0 * 10 }}" y="{{ 170 - (depth / peak * 160) }}" width="9" height="{{ depth / peak * 160 }}" fill="#3b6cf6" rx="1"></rect>
+        {% endif %}
+      {% endfor %}
+    </svg>
+    <div class="legend">
+      <span><span class="swatch" style="background:#3b6cf6"></span>sample depth (taller = more samples)</span>
+      <span><span class="swatch" style="background:#dc2626;opacity:.5"></span>no sample covers this region</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Rebuilt sequence</h2>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Length</th><th>Samples used</th><th>Starts at (genome)</th><th>Beginning</th><th>End</th></tr>
+      </thead>
+      <tbody>
+        {% for contig in view.contigs %}
+        <tr>
+          <td>{{ contig.number }}</td>
+          <td>{{ "{:,}".format(contig.length) }} bp</td>
+          <td>{{ "{:,}".format(contig.samples) }}</td>
+          <td>{{ contig.start if contig.start else "not found" }}</td>
+          <td class="mono">{{ contig.head }}</td>
+          <td class="mono">{{ contig.tail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Comparison with the original genome</h2>
+    {% if view.comparison %}
+    {% set cmp = view.comparison %}
+    <table>
+      <tbody>
+        <tr><th>Original genome</th><td>{{ "{:,}".format(report.genome_length) }} bp</td></tr>
+        <tr><th>Rebuilt (longest contig)</th><td>{{ "{:,}".format(report.longest) }} bp, found at positions {{ "{:,}".format(cmp.start) }}–{{ "{:,}".format(cmp.end) }}</td></tr>
+        <tr><th>Identical bases</th><td>{{ "{:,}".format(cmp.identical) }} of {{ "{:,}".format(report.longest) }} ({{ "%.2f"|format(cmp.identical / report.longest * 100) }}%), mismatches: {{ cmp.mismatches }}</td></tr>
+        <tr><th>Missing at start</th><td>{{ cmp.missing_start }} bp</td></tr>
+        <tr><th>Missing at end</th><td>{{ cmp.missing_end }} bp</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">First 40 bases</p>
+    <div class="mono">original&nbsp;&nbsp;{{ cmp.original_head }}<br>rebuilt&nbsp;&nbsp;&nbsp;&nbsp;{{ cmp.rebuilt_head }}</div>
+    <p class="hint">Last 40 bases</p>
+    <div class="mono">original&nbsp;&nbsp;{{ cmp.original_tail }}<br>rebuilt&nbsp;&nbsp;&nbsp;&nbsp;{{ cmp.rebuilt_tail }}</div>
+    {% else %}
+    <p>Nothing was placed on the genome, so there is nothing to compare.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <details open>
+      <summary>Stored samples ({{ "{:,}".format(view.samples|length) }}) · list of the random fragments</summary>
+      <div class="sample-list">
+        {% for sample in view.samples %}
+        <div class="sample-row">
+          <span class="n">#{{ sample.index }}</span>
+          <span class="n">{{ sample.length }} bp</span>
+          <span class="mono">{{ sample.seq }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+  </div>
+
+  <div class="card answer">
+    <h2>What is the main problem?</h2>
+    <p>The samples carry no position, only their letters. The rebuild has to infer the order from overlaps between samples, and that breaks down in two places:</p>
+    <ol>
+      <li><strong>Sampling is uneven at the ends.</strong> An interior base is covered by about {{ "%.0f"|format(report.mean_depth) }} samples on average, so a gap is very unlikely there. The first and last bases are covered only by samples that start or end exactly there, so they are often missing. More samples shrink this only slowly.</li>
+      <li><strong>Repeats make the overlaps ambiguous.</strong> If the same sequence appears twice in the genome, the algorithm sees two possible next samples with the same overlap and has no way to tell which one is correct. This genome does not show it, but a genome with repeats would.</li>
+    </ol>
+    <p>The overlap-greedy method is a heuristic. It picks the longest overlap first and does not check the whole order, so it can give a wrong order even when the samples are enough.</p>
+  </div>
+  {% endif %}
+
+  <footer>Source: NC_030692.1, Borna disease virus 2 (copied from lab 2). Samples are generated with Python's random module.</footer>
+</main>
+</body>
+</html>
