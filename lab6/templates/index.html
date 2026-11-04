@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 6 · Transposon detector</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <p class="kicker">Lab 6 · Bioinformatics · Vol. 1</p>
+  <header class="masthead">
+    <h1>Transposon Detector</h1>
+    <p class="dek">Synthetic DNA with planted transposons, found by their inverted repeats.</p>
+    <p class="nav"><a href="{{ url_for('analyze') }}">Analyze a FASTA file →</a></p>
+  </header>
+
+  <section class="card box">
+    <form method="get" action="/">
+      <div>
+        <label for="seed">Seed</label>
+        <input id="seed" name="seed" type="number" min="0" max="9999" value="{{ seed }}">
+      </div>
+      <div>
+        <label for="min_ir">min_ir (repeat length)</label>
+        <input id="min_ir" name="min_ir" type="number" min="6" max="20" value="{{ min_ir }}">
+      </div>
+      <div>
+        <label for="min_gap">min_gap (loop)</label>
+        <input id="min_gap" name="min_gap" type="number" min="0" max="100" value="{{ min_gap }}">
+      </div>
+      <div>
+        <label for="max_len">max_len</label>
+        <input id="max_len" name="max_len" type="number" min="50" max="1000" value="{{ max_len }}">
+      </div>
+      <div class="wide">
+        <button type="submit">Run all cases</button>
+      </div>
+    </form>
+    {% for e in errors %}<p class="errors">{{ e }}</p>{% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Summary</h2>
+    <div class="summary-strip">
+      <div><b>{{ passed }} / {{ total }}</b><span>cases pass</span></div>
+    </div>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Case</th><th>Name</th><th>Group</th><th>Length</th><th>Planted</th><th>Detected</th><th>Missed</th><th>Extra</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for it in items %}
+        <tr>
+          <td><a class="jump" href="#{{ it.id }}">{{ it.id }}</a></td>
+          <td>{{ it.spec.name }}</td>
+          <td>{{ it.spec.group }}</td>
+          <td>{{ it.record.length }}</td>
+          <td>{{ it.record.planted|length }}</td>
+          <td>{{ it.detected|length }}</td>
+          <td>{{ it.result.missed|length }}</td>
+          <td>{{ it.result.extra|length }}</td>
+          <td>{% if it.ok %}<span class="badge ok">Pass</span>{% else %}<span class="badge bad">Check</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="note" style="margin-top:10px">Settings: {{ params }}. Seed {{ seed }}. Required and positive cases should be detected exactly (every planted transposon, with exact start and end). Negative cases should be UNDETECTED: a Pass there means zero detections.</p>
+  </section>
+
+  {% for title, group_items in groups %}
+  <h3>{{ title }}</h3>
+  {% for it in group_items %}
+  <section class="case" id="{{ it.id }}">
+    <h2><span>{{ it.spec.name }}</span> <span class="id">{{ it.id }}</span></h2>
+    {% if it.spec.group == "negative" %}
+    <p class="control">Negative control · this sequence should be UNDETECTED. Zero detections is the correct result.</p>
+    {% endif %}
+    <p class="lede">{{ it.spec.description }}</p>
+    <p>
+      {% if it.ok %}<span class="badge ok">Pass</span>{% else %}<span class="badge bad">Check</span>{% endif %}
+      <span class="note">
+        {{ it.record.length }} bases · {{ it.record.planted|length }} planted · {{ it.detected|length }} detected ·
+        missed {{ it.result.missed|length }} · extra {{ it.result.extra|length }}
+      </span>
+      · <a class="btn ghost" href="/fasta?case={{ it.id }}&amp;seed={{ seed }}&amp;min_ir={{ min_ir }}">FASTA</a>
+    </p>
+
+    <div class="row-name">Planted{% if it.planted_lanes > 1 %} · {{ it.planted_lanes }} lanes (overlaps){% endif %}</div>
+    <div class="track" style="height: {{ it.planted_lanes * 16 + 6 }}px;">
+      {% for b in it.planted_bars %}
+      <div class="bar c{{ b.colour }}" style="top: {{ b.lane * 16 + 3 }}px; height: 10px; left: {{ '%.2f'|format(b.left) }}%; width: {{ '%.2f'|format(b.width) }}%;" title="{{ b.label }}"></div>
+      {% endfor %}
+    </div>
+    <div class="row-name">Detected{% if it.detected_lanes > 1 %} · {{ it.detected_lanes }} lanes (overlaps){% endif %}</div>
+    <div class="track" style="height: {{ it.detected_lanes * 16 + 6 }}px;">
+      {% for b in it.detected_bars %}
+      <div class="bar c{{ b.colour }}" style="top: {{ b.lane * 16 + 3 }}px; height: 10px; left: {{ '%.2f'|format(b.left) }}%; width: {{ '%.2f'|format(b.width) }}%;" title="{{ b.label }}"></div>
+      {% endfor %}
+    </div>
+    <div class="scale"><span>1</span><span>{{ it.record.length // 2 }}</span><span>{{ it.record.length }}</span></div>
+
+    <div class="row-name">Sequence, one row per transposon</div>
+    {% for row in it.seq_rows %}
+    <div class="seq-row">
+      <div class="seq-label">{{ row.label }}</div>
+      <div class="seq">{% for text, cls in row.runs %}<span class="{{ cls }}">{{ text }}</span>{% endfor %}</div>
+    </div>
+    {% endfor %}
+    <p class="legend">Highlighted = that detected transposon · Black = inverted-repeat arms · Plain = background</p>
+
+    <div class="scroll" style="margin-top:12px">
+    <table>
+      <thead><tr><th>#</th><th>Planted</th><th>Detected</th><th>Length</th><th>IR length</th><th>IR sequence</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in it.rows %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{% if r.planted %}{{ r.planted.start }}–{{ r.planted.end }}{% else %}—{% endif %}</td>
+          <td>{% if r.detected %}{{ r.detected.start }}–{{ r.detected.end }}{% else %}—{% endif %}</td>
+          <td>{% if r.planted %}{{ r.planted.end - r.planted.start + 1 }}{% else %}{{ r.detected.length }}{% endif %}</td>
+          <td>{% if r.planted %}{{ r.planted.ir_len }}{% else %}{{ r.detected.ir_len }}{% endif %}</td>
+          <td class="mono">{% if r.planted %}{{ r.planted.ir_seq }}{% else %}{{ r.detected.ir_seq }}{% endif %}</td>
+          <td>{% if r.status == "found" %}<span class="found">Found</span>{% elif r.status == "missed" %}<span class="missed">Missed</span>{% else %}<span class="extra">Extra</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="note">Nothing planted and nothing detected.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endfor %}
+  {% endfor %}
+</main>
+</body>
+</html>

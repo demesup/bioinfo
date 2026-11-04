@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 6 · Analyze a FASTA file</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <p class="kicker">Lab 6 · Bioinformatics · Vol. 1</p>
+  <header class="masthead">
+    <h1>Analyze a FASTA File</h1>
+    <p class="dek">Find possible new transposons: inverted repeats of at least min_ir bases, with any maximum length.</p>
+    <p class="nav"><a href="{{ url_for('index') }}">← Back to the test cases</a></p>
+  </header>
+
+  <section class="card box">
+    <form method="post" action="{{ url_for('analyze') }}" enctype="multipart/form-data">
+      <div class="wide">
+        <label for="fasta">FASTA file</label>
+        <input id="fasta" name="fasta" type="file" accept=".fasta,.fa,.fna,.txt,.gz">
+        <p class="hint">Plain or gzipped (.gz). Several records are analysed one by one. Up to {{ "{:,}".format(max_bases) }} bases per upload.</p>
+      </div>
+      <div>
+        <label for="min_ir">min_ir (shortest repeat)</label>
+        <input id="min_ir" name="min_ir" type="number" min="6" max="30" value="{{ min_ir }}">
+      </div>
+      <div>
+        <label for="min_gap">min_gap (shortest loop)</label>
+        <input id="min_gap" name="min_gap" type="number" min="0" max="200" value="{{ min_gap }}">
+      </div>
+      <div>
+        <label for="max_len">max_len (blank = no limit)</label>
+        <input id="max_len" name="max_len" type="number" min="10" value="{{ max_len }}" placeholder="no limit">
+      </div>
+      <div class="wide">
+        <button type="submit">Analyze file</button>
+      </div>
+    </form>
+    {% for e in errors %}<p class="errors">{{ e }}</p>{% endfor %}
+  </section>
+
+  {% if results is not none %}
+  <section class="card">
+    <h2>{{ file_name }}</h2>
+    <p class="note">{{ results|length }} record(s), {{ "{:,}".format(total) }} bases in total. Settings: min_ir={{ min_ir }}, min_gap={{ min_gap }}, max_len={{ max_len if max_len != "" else "no limit" }}.</p>
+    {% if min_ir < 12 %}
+    <p class="warn">min_ir {{ min_ir }} is short: a random sequence of this size also has many chance inverted repeats. Treat the hits as candidates, and raise min_ir (12–16) to see only the strongest ones.</p>
+    {% endif %}
+  </section>
+
+  {% for r in results %}
+  <section class="case" id="record-{{ loop.index }}">
+    <h2><span>{{ r.name }}</span> <span class="id">{{ "{:,}".format(r.length) }} bases</span></h2>
+    <div class="summary-strip">
+      <div><b>{{ "{:,}".format(r.count) }}</b><span>candidate transposons</span></div>
+      <div><b>{{ "{:,}".format(r.longest) }}</b><span>longest (bases)</span></div>
+      <div><b>{{ "{:,}".format(r.other) }}</b><span>non-ACGT letters</span></div>
+    </div>
+
+    <div class="row-name">Where they fall along the record (darker = more elements)</div>
+    <div class="density">{% for v in r.density %}<div style="opacity: {{ v }};"></div>{% endfor %}</div>
+    <div class="scale"><span>1</span><span>{{ "{:,}".format(r.length // 2) }}</span><span>{{ "{:,}".format(r.length) }}</span></div>
+
+    {% if r.count > r.shown %}
+    <p class="warn" style="margin-top:12px">Showing the first {{ r.shown }} of {{ "{:,}".format(r.count) }} candidates.</p>
+    {% endif %}
+
+    <div class="scroll" style="margin-top:12px">
+    <table>
+      <thead><tr><th>#</th><th>Start–end</th><th>Length</th><th>IR length</th><th>IR sequence</th><th>Element (arms in black)</th></tr></thead>
+      <tbody>
+      {% for row in r.rows %}
+        <tr>
+          <td>{{ row.n }}</td>
+          <td>{{ row.hit.start }}–{{ row.hit.end }}</td>
+          <td>{{ row.hit.length }}</td>
+          <td>{{ row.hit.ir_len }}</td>
+          <td class="mono">{{ row.hit.ir_seq }}</td>
+          <td><div class="snip">{% for text, cls in row.pieces %}<span class="{{ cls }}">{{ text }}</span>{% endfor %}{% if row.clipped %}…{% endif %}</div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="note">No inverted-repeat pairs found with these settings.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endfor %}
+  {% endif %}
+</main>
+</body>
+</html>
