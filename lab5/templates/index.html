@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 5 · Gel and repeats</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <p class="kicker">Lab 5 · Bioinformatics · Vol. 1</p>
+  <header class="masthead">
+    <h1>Gel &amp; Repeats</h1>
+    <p class="dek">Exercise 1: simulate gel electrophoresis of 10 random DNA fragments. Exercise 2: find repeats of 6–10 bases.</p>
+  </header>
+
+  <section class="card box">
+    <form method="post" action="{{ url_for('index') }}" enctype="multipart/form-data">
+      <div class="wide">
+        <label>Sequence source</label>
+        <label style="text-transform:none;letter-spacing:0;font:16px Georgia,serif;margin:0"><input type="radio" name="source" value="upload" {% if source == 'upload' %}checked{% endif %} style="width:auto"> FASTA file</label>
+        <label style="text-transform:none;letter-spacing:0;font:16px Georgia,serif;margin:0"><input type="radio" name="source" value="ncbi" {% if source == 'ncbi' %}checked{% endif %} style="width:auto"> NCBI accession</label>
+        <label style="text-transform:none;letter-spacing:0;font:16px Georgia,serif;margin:0"><input type="radio" name="source" value="random" {% if source == 'random' %}checked{% endif %} style="width:auto"> Random</label>
+      </div>
+      <div class="wide">
+        <label for="fasta">FASTA file</label>
+        <input id="fasta" name="fasta" type="file" accept=".fasta,.fa,.fna,.txt">
+        <p class="hint">Used when "FASTA file" is selected. Only the first record is read.</p>
+      </div>
+      <div>
+        <label for="accession">NCBI accession</label>
+        <input id="accession" name="accession" type="text" placeholder="NC_001416.1">
+      </div>
+      <div>
+        <label for="start">Start (optional)</label>
+        <input id="start" name="start" type="number" min="1" placeholder="1">
+      </div>
+      <div>
+        <label for="stop">Stop (optional)</label>
+        <input id="stop" name="stop" type="number" min="1" placeholder="2000">
+      </div>
+      <div>
+        <label for="length">Random length</label>
+        <input id="length" name="length" type="number" min="100" max="{{ max_bases }}" value="2000">
+      </div>
+      <div>
+        <label for="seed">Seed</label>
+        <input id="seed" name="seed" type="number" min="0" value="{{ seed }}">
+      </div>
+      <div class="wide">
+        <label style="text-transform:none;letter-spacing:0;font:16px Georgia,serif;margin:0"><input type="radio" name="exercise" value="both" {% if exercise == 'both' %}checked{% endif %} style="width:auto"> Both</label>
+        <label style="text-transform:none;letter-spacing:0;font:16px Georgia,serif;margin:0"><input type="radio" name="exercise" value="gel" {% if exercise == 'gel' %}checked{% endif %} style="width:auto"> Gel only</label>
+        <label style="text-transform:none;letter-spacing:0;font:16px Georgia,serif;margin:0"><input type="radio" name="exercise" value="repeats" {% if exercise == 'repeats' %}checked{% endif %} style="width:auto"> Repeats only</label>
+      </div>
+      <div class="wide">
+        <button type="submit">Run</button>
+      </div>
+    </form>
+    {% for e in errors %}<p class="errors">{{ e }}</p>{% endfor %}
+  </section>
+
+  {% if result %}
+  <section class="card">
+    <h2>{{ result.name }}</h2>
+    <p class="note">{{ "{:,}".format(result.length) }} bases.</p>
+  </section>
+
+  {% if result.lanes %}
+  <section class="case">
+    <h2><span>Exercise 1 · Gel</span> <span class="id">{{ n_fragments }} fragments</span></h2>
+    <p class="note">Each lane is one random fragment of {{ frag_min }}–{{ frag_max }} bases. The band sits where the fragment stopped: short fragments run far down, long ones stay near the wells. Migration is linear in log10(size).</p>
+    <div class="gel-wells"></div>
+    <div class="gel">
+      {% for lane in result.lanes %}
+      <div class="gel-lane"><div class="gel-band" style="top: {{ lane.top }}%;"></div></div>
+      {% endfor %}
+    </div>
+    <div class="gel-caption">
+      {% for lane in result.lanes %}<div>{{ lane.length }} bp</div>{% endfor %}
+    </div>
+    <div class="scale"><span>wells</span><span>short ↓</span><span>front</span></div>
+
+    <div class="scroll" style="margin-top:14px">
+    <table class="gel-table">
+      <thead><tr><th>Lane</th><th>Start–end</th><th>Length (bp)</th><th>Molecular weight (Da)</th><th>Migration</th></tr></thead>
+      <tbody>
+      {% for lane in result.lanes %}
+        <tr><td>{{ lane.lane }}</td><td>{{ lane.start }}–{{ lane.end }}</td><td>{{ lane.length }}</td><td>{{ lane.mw }}</td><td>{{ lane.top }}%</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if result.counts is defined %}
+  <section class="case">
+    <h2><span>Exercise 2 · Repeats</span> <span class="id">{{ "{:,}".format(result.repeat_total) }} segments</span></h2>
+    <p class="note">Tandem repeats of {{ kmin }}–{{ kmax }} bases: a unit of {{ umin }}–{{ umax }} bases repeated back-to-back (for example ATGATG = ATG × 2). Occurrences may overlap. Positions are 1-based starts.</p>
+    <div class="summary-strip">
+      {% for k, (distinct, total) in result.counts.items() %}
+      <div><b>{{ distinct }}</b><span>{{ k }} bases · {{ total }} occurrences</span></div>
+      {% endfor %}
+    </div>
+    {% if result.repeat_total > result.repeats|length %}
+    <p class="warn">Showing the first {{ result.repeats|length }} of {{ "{:,}".format(result.repeat_total) }} repeated segments. Longest first.</p>
+    {% endif %}
+    <div class="scroll" style="margin-top:12px">
+    <table>
+      <thead><tr><th>Segment</th><th>Unit</th><th>Copies</th><th>Length</th><th>Positions (1-based start)</th></tr></thead>
+      <tbody>
+      {% for r in result.repeats %}
+        <tr><td class="mono">{{ r.segment }}</td><td class="mono">{{ r.unit }}</td><td>{{ r.copies }}</td><td>{{ r.length }}</td><td>{{ r.positions[:30]|join(", ") }}{% if r.positions|length > 30 %} …{% endif %}</td></tr>
+      {% else %}
+        <tr><td colspan="5" class="note">No tandem repeats of {{ kmin }}–{{ kmax }} bases with a {{ umin }}–{{ umax }}-base unit.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endif %}
+  {% endif %}
+</main>
+</body>
+</html>
