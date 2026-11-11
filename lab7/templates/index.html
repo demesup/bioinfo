@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Restriction Times · Lab 7</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="paper">
+
+  <header class="masthead">
+    <div class="dateline">
+      <span>Vol. I · Lab 7 · Part 1</span>
+      <span>{{ today }}</span>
+      <span>Price: one restriction digest</span>
+    </div>
+    <h1 class="nameplate">The Restriction Times</h1>
+    <div class="rule-double"></div>
+    <div class="kicker">Enzymes cut DNA where they recognise a short sequence. Here is where, and what the gel shows.</div>
+  </header>
+
+  <form class="controls" method="post" enctype="multipart/form-data">
+    <label>
+      <span class="label-text">Sequence</span>
+      <select name="source" id="source">
+        {% for key, p in presets.items() %}
+        <option value="{{ key }}" {% if source == key %}selected{% endif %}>{{ p.label }}</option>
+        {% endfor %}
+        <option value="upload" {% if source == 'upload' %}selected{% endif %}>Upload a FASTA file…</option>
+      </select>
+    </label>
+    <label class="upload">
+      <span class="label-text">FASTA file</span>
+      <input type="file" name="fasta" accept=".fasta,.fa,.fna,.txt">
+    </label>
+    <button type="submit">Print the edition</button>
+  </form>
+
+  {% for e in errors %}<div class="alert">{{ e }}</div>{% endfor %}
+  {% for n in notes %}<div class="note">{{ n }}</div>{% endfor %}
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="edition" role="tab" aria-selected="true">The edition</button>
+    <button type="button" class="tab" data-tab="how" role="tab" aria-selected="false">How it works</button>
+    <a class="tab" href="/part2">Part 2 · two genotypes</a>
+    <a class="tab" href="/part3">Part 3 · probability</a>
+  </nav>
+
+  <div class="panel" id="panel-edition">
+  <details class="explainer" {% if not page %}open{% endif %}>
+    <summary>Explainer: what the enzymes and the gel are doing</summary>
+    <div class="explainer-body">
+      <div class="explainer-col">
+        <h4>The scissors</h4>
+        <p>Restriction enzymes are proteins that bacteria use to chop up invading viral DNA. Each enzyme only cuts where it finds its own short recognition sequence, such as <code>GAATTC</code> for EcoRI. That sequence reads the same on both strands, so the enzyme cuts both strands at matching spots.</p>
+        <p>The cut is staggered. The top strand is cut one way and the bottom strand the other way, which leaves a short single-stranded tail on each piece. That tail is the <em>sticky end</em> (the shaded part above). Two pieces cut by the same enzyme have matching tails, so they can pair up, and an enzyme called ligase can seal them into one molecule. That is how scientists build DNA constructs.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>Why cut at all?</h4>
+        <p><strong>Fingerprinting.</strong> Each sequence has its own set of sites, so the cut pattern is a kind of fingerprint. Two versions of the same virus differ at some bases. If a change creates or destroys a site, the pieces change size and the bands move on the gel. That is what Part 2 compares.</p>
+        <p><strong>Mapping.</strong> The positions of the cuts show where the sites lie along the genome, and the piece sizes give the distances between them.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>What the gel does</h4>
+        <p>Gel electrophoresis sorts DNA by size. The samples go into wells at the top of a gel made of a porous jelly (agarose). An electric field pulls the DNA downward, since DNA is negatively charged. The gel's mesh slows large pieces more than small ones, so small pieces travel further.</p>
+        <p>After staining, each band is many copies of pieces of one length. The band's height tells you its size. In real labs a ladder of known sizes is run beside the samples to read off the sizes. The left-hand scale on this page plays that role.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>How to read the lanes</h4>
+        <ul>
+          <li><strong>Lane 1 (uncut):</strong> one band, the whole sequence.</li>
+          <li><strong>Other lanes:</strong> one band per piece. More cuts means more bands, and smaller ones.</li>
+          <li><strong>Same height, same size:</strong> the scale is shared, so identical pieces line up across lanes.</li>
+          <li><strong>Brightness:</strong> roughly how much DNA is in the band. Longer pieces look darker.</li>
+          <li><strong>Pieces add up:</strong> within a lane, the bp values sum to the sequence length.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+  {% if page %}
+  <main>
+    <!-- ============ FRONT PAGE ============ -->
+    <section class="lead">
+      <div class="kicker-small">Front page · {{ page.header }}</div>
+      <h2 class="headline">{{ page.title }}</h2>
+      <p class="dek">{{ page.dek }}</p>
+      <div class="lead-stats">
+        <div><strong>{{ "{:,}".format(page.length) }}</strong><span>bases</span></div>
+        {% for r in page.enzyme_rows %}
+        <div style="--c: {{ r.color }}"><strong>{{ r.cuts }}</strong><span>{{ r.name }} cuts</span></div>
+        {% endfor %}
+        <div><strong>{{ page.digests[-1].count }}</strong><span>pieces with all three</span></div>
+      </div>
+    </section>
+
+    <!-- ============ MAP ============ -->
+    <section class="story">
+      <h3 class="section-head">Where the knives fall</h3>
+      <p class="caption">Each tick is one cut on the top strand. The grey line is the whole sequence, left (base 1) to right (base {{ "{:,}".format(page.length) }}).</p>
+      <svg class="map" viewBox="0 0 {{ page.map.width }} {{ page.map.height }}" role="img" aria-label="Cut positions along the sequence">
+        <line x1="{{ page.map.left }}" y1="22" x2="{{ page.map.left + page.map.span }}" y2="22" class="axis"/>
+        <text x="{{ page.map.left }}" y="14" class="axis-label">1</text>
+        <text x="{{ page.map.left + page.map.span }}" y="14" class="axis-label" text-anchor="end">{{ "{:,}".format(page.length) }}</text>
+        {% for row in page.map.rows %}
+        <g>
+          <text x="10" y="{{ row.y + 4 }}" class="row-label" style="fill: {{ row.color }}">{{ row.name }}</text>
+          <line x1="{{ page.map.left }}" y1="{{ row.y }}" x2="{{ page.map.left + page.map.span }}" y2="{{ row.y }}" class="seq-line"/>
+          {% for s in row.sites %}
+          <g class="tick">
+            <title>{{ row.name }} site starts at base {{ "{:,}".format(s.pos) }}; the cut is on the top strand just after base {{ "{:,}".format(s.pos + enzymes[row.name].cut - 1) }}</title>
+            <line x1="{{ s.x }}" y1="{{ row.y - 14 }}" x2="{{ s.x }}" y2="{{ row.y + 14 }}" stroke="{{ row.color }}" stroke-width="3"/>
+            <text x="{{ s.x }}" y="{{ row.y - 18 }}" text-anchor="middle" class="tick-label" style="fill: {{ row.color }}">{{ "{:,}".format(s.pos) }}</text>
+          </g>
+          {% endfor %}
+        </g>
+        {% endfor %}
+      </svg>
+
+      <div class="rule"></div>
+
+      <!-- ============ STICKY ENDS ============ -->
+      <h3 class="section-head">How each knife cuts</h3>
+      <p class="caption">Both strands are shown. The enzyme cuts the top and bottom strands at different spots, which leaves a short single-stranded tail (the sticky end, shaded). The bar <span class="cutbar">|</span> marks each cut.</p>
+      <div class="enzyme-grid">
+        {% for name, e in enzymes.items() %}
+        <article class="enzyme" style="--c: {{ e.color }}">
+          <h4>{{ name }}</h4>
+          <p class="enzyme-meta">
+            Recognises <code>{{ e.site }}</code><br>
+            Cuts after base {{ e.cut }} of the site, on both strands<br>
+            Sticky end: <code>{{ page.sticky[name][0].overhang if page.sticky[name] else '—' }}</code> (4 bases)<br>
+            Sites in this sequence: <strong>{{ page.sticky_counts[name] }}</strong>
+          </p>
+          {% for v in page.sticky[name] %}
+          <div class="strand-block">
+            <div class="strand-pos">site at base {{ "{:,}".format(v.pos) }}</div>
+            <div class="strand"><span class="end">5′</span><code>{{ v.top|safe }}</code><span class="end">3′</span></div>
+            <div class="strand"><span class="end">3′</span><code>{{ v.bot|safe }}</code><span class="end">5′</span></div>
+          </div>
+          {% else %}
+          <p class="none">No {{ name }} site in this sequence, so it leaves the DNA whole.</p>
+          {% endfor %}
+          {% if page.sticky_counts[name] > 3 %}
+          <p class="more">+ {{ page.sticky_counts[name] - 3 }} more sites (see the map).</p>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- ============ GEL ============ -->
+    <section class="story gel-section">
+      <h3 class="section-head">The gel</h3>
+      <p class="caption">Each lane is one digest. Smaller pieces run further down. The scale is the same in every lane, so an identical piece lines up across lanes. The bands are logarithmic in size, so the marks along the left side are not evenly spaced.</p>
+      <svg class="gel" viewBox="0 0 {{ page.gel.width }} {{ page.gel.height }}" role="img" aria-label="Simulated agarose gel">
+        <rect x="{{ page.gel.first_x - 10 }}" y="{{ page.gel.top - 6 }}" width="{{ page.gel.lanes|length * page.gel.lane_w + 6 }}" height="{{ page.gel.bottom - page.gel.top + 16 }}" class="gel-bg"/>
+        <line x1="{{ page.gel.first_x - 10 }}" y1="{{ page.gel.wells_y + 8 }}" x2="{{ page.gel.first_x + page.gel.lanes|length * page.gel.lane_w - 10 }}" y2="{{ page.gel.wells_y + 8 }}" class="wells"/>
+        <text x="{{ page.gel.first_x - 20 }}" y="{{ page.gel.wells_y + 4 }}" class="axis-label" text-anchor="end">wells</text>
+        {% for t in page.gel.ticks %}
+        <line x1="{{ page.gel.first_x - 26 }}" y1="{{ t.y }}" x2="{{ page.gel.first_x - 14 }}" y2="{{ t.y }}" class="ladder-tick"/>
+        <text x="{{ page.gel.first_x - 30 }}" y="{{ t.y + 4 }}" class="axis-label" text-anchor="end">{{ t.label }}</text>
+        {% endfor %}
+        <text x="16" y="{{ (page.gel.top + page.gel.bottom) / 2 }}" class="axis-label" transform="rotate(-90 16 {{ (page.gel.top + page.gel.bottom) / 2 }})" text-anchor="middle">base pairs</text>
+        {% for lane in page.gel.lanes %}
+        {% set idx = loop.index %}
+        {% set single = lane.enzymes|length == 1 %}
+        <text x="{{ lane.x + 30 }}" y="{{ page.gel.bottom + 22 }}" class="lane-num" text-anchor="middle">{{ idx }}</text>
+        {% for b in lane.bands %}
+        <rect x="{{ lane.x + 6 }}" y="{{ b.y - 3 }}" width="60" height="6" rx="2"
+              class="band" style="fill: {% if single %}{{ enzymes[lane.enzymes[0]].color }}{% else %}#2a2622{% endif %}; opacity: {{ b.opacity }}">
+          <title>{{ lane.name }}: {{ "{:,}".format(b.length) }} bp</title>
+        </rect>
+        {% endfor %}
+        {% endfor %}
+      </svg>
+      <ol class="lane-key">
+        {% for lane in page.gel.lanes %}
+        <li><span class="lane-num-inline">{{ loop.index }}</span> {{ lane.name }}</li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <!-- ============ COMPARISON ============ -->
+    <section class="story">
+      <h3 class="section-head">Side by side</h3>
+      <p class="caption">Each bar is the whole sequence, split into the pieces a digest makes. Same colour = same piece order (largest first). Compare how many pieces each digest makes and how the lengths change.</p>
+      <svg class="stacked" viewBox="0 0 {{ page.stacked.width + 220 }} {{ page.stacked.rows|length * 36 + 10 }}" role="img" aria-label="Fragment comparison">
+        {% for row in page.stacked.rows %}
+        {% set y = loop.index0 * 36 + 6 %}
+        <text x="0" y="{{ y + 15 }}" class="row-label-small">{{ row.name }}</text>
+        <g transform="translate(0,0)">
+        {% for s in row.segs %}
+          <rect x="{{ s.x + 220 }}" y="{{ y }}" width="{{ s.w }}" height="22" fill="{{ s.color }}" class="seg">
+            <title>{{ "{:,}".format(s.length) }} bp</title>
+          </rect>
+          {% if s.w > 46 %}
+          <text x="{{ s.x + 220 + s.w / 2 }}" y="{{ y + 15 }}" text-anchor="middle" class="seg-label">{{ "{:,}".format(s.length) }}</text>
+          {% endif %}
+        {% endfor %}
+        </g>
+        <text x="{{ page.stacked.width + 230 }}" y="{{ y + 15 }}" class="count-label">{{ row.count }} piece{{ 's' if row.count != 1 }}</text>
+        {% endfor %}
+      </svg>
+
+      <h4 class="table-head">Enzyme by enzyme</h4>
+      <table>
+        <thead><tr><th>Enzyme</th><th>Site</th><th>Cuts</th><th>Smallest piece</th><th>Largest piece</th><th>Cut positions (base)</th></tr></thead>
+        <tbody>
+          {% for r in page.enzyme_rows %}
+          <tr>
+            <td><span class="dot" style="background: {{ r.color }}"></span>{{ r.name }}</td>
+            <td><code>{{ r.site }}</code></td>
+            <td>{{ r.cuts }}</td>
+            <td>{{ "{:,}".format(r.smallest) }} bp</td>
+            <td>{{ "{:,}".format(r.largest) }} bp</td>
+            <td>{% if r.positions %}{{ r.positions|map('string')|join(', ') }}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <h4 class="table-head">All digests</h4>
+      <table>
+        <thead><tr><th>#</th><th>Digest</th><th>Pieces</th><th>Piece sizes (bp, largest first)</th></tr></thead>
+        <tbody>
+          {% for d in page.digests %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ d.name }}</td>
+            <td>{{ d.count }}</td>
+            <td class="sizes">{{ d.sizes|map('string')|join(' · ') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="colophon">
+      Fragment sizes are counted on the top strand, from cut to cut. The 4-base sticky ends are not added.
+      A simulated gel is a model: it places each band by its length only. Recognition sequences are palindromes, so searching the top strand finds every site.
+    </footer>
+  </main>
+  {% endif %}
+  </div>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <div class="panel" id="panel-how" hidden>
+    <section class="how">
+      <h3 class="section-head">How the program works</h3>
+      <p class="caption">Everything on the edition comes from one small Python file, <code>digest.py</code>, plus drawing code in <code>app.py</code>. Here is the logic, step by step.</p>
+
+      <ol class="steps">
+        <li>
+          <h4>1. Read the sequence</h4>
+          <p>The FASTA file is read line by line. The header (the line starting with <code>&gt;</code>) is kept as the name, and every other line is joined into one string. Only the letters A, C, G, T and N are kept, in upper case. Only the first record is used.</p>
+        </li>
+        <li>
+          <h4>2. Find the recognition sites</h4>
+          <p>Each enzyme has a fixed 6-base site. The program scans the top strand for it. Because the sites are palindromes, a site on the bottom strand reads the same, so the top strand is enough.</p>
+          <pre><code>ENZYMES = {"EcoRI": {"site": "GAATTC", "cut": 1}, ...}
+re.finditer("(?=GAATTC)", seq)   # lookahead, so overlapping hits are kept</code></pre>
+        </li>
+        <li>
+          <h4>3. Work out where each cut falls</h4>
+          <p>Every enzyme cuts 1 base into its site on the top strand (<code>G^AATTC</code>). If a site starts at position <em>p</em> (0-based), the top-strand cut is at <em>p + 1</em>. The bottom strand is cut at <em>p + 6 − 1</em>. The two cuts are 4 bases apart, which is the sticky end.</p>
+          <pre><code>cut = start + ENZYMES[name]["cut"]          # top strand
+bottom_cut = start + len(site) - cut_offset  # bottom strand
+overhang = seq[start+1 : start+5]           # e.g. AATT for EcoRI</code></pre>
+        </li>
+        <li>
+          <h4>4. Cut the molecule into pieces</h4>
+          <p>The cut positions are sorted. Adding 0 at the start and the sequence length at the end gives the boundaries. Each piece is the gap between two neighbouring boundaries. For a linear molecule, the piece lengths always add up to the sequence length, which is a useful check.</p>
+          <pre><code>bounds = [0] + cuts + [len(seq)]
+lengths = [b - a for a, b in zip(bounds, bounds[1:])]</code></pre>
+        </li>
+        <li>
+          <h4>5. Combine enzymes</h4>
+          <p>A double or triple digest takes the union of the cut positions from the enzymes involved. Cuts at the same position are counted once. The eight digests on the page are the uncut sequence, each enzyme alone, each pair, and all three together.</p>
+        </li>
+        <li>
+          <h4>6. Place the bands on the gel</h4>
+          <p>Migration is linear in the logarithm of size, not in size itself. That is why a 100 bp and a 1000 bp piece are equally far apart as a 1000 bp and a 10,000 bp piece would be. The shared scale runs from the smallest piece in any lane to the full sequence length.</p>
+          <pre><code>f = (log10(hi) - log10(length)) / (log10(hi) - log10(lo))   # 0 = wells, 1 = front
+y = top + f * (bottom - top)</code></pre>
+          <p>Brightness is scaled by the fraction of the sequence a piece makes up, so longer pieces look darker.</p>
+        </li>
+        <li>
+          <h4>7. Draw the comparisons</h4>
+          <p>The stacked bars use the same arithmetic in a different form: each piece is a segment whose width is <em>length ÷ sequence length</em> times the bar width. The tables print the same numbers, so you can check the drawing against them.</p>
+        </li>
+      </ol>
+
+      <h4 class="table-head">Limits</h4>
+      <ul class="limits">
+        <li>Only linear DNA is handled. A circular molecule, such as a plasmid, would need the last piece to join the first one.</li>
+        <li>Sizes are counted on the top strand, from cut to cut. The 4-base sticky ends are not added.</li>
+        <li>Every site is treated as cut. Real enzymes sometimes cut less (partial digests) or cut at similar sequences (star activity).</li>
+        <li>The gel is a model. Real bands of nearly equal size merge, and the intensity is a rough guide.</li>
+        <li>Part 1 asks for 1,000–3,000 bases. Longer inputs still work, and the page shows a note.</li>
+      </ul>
+    </section>
+  </div>
+
+</div>
+<script>
+  (function () {
+    var tabs = document.querySelectorAll('.tab');
+    tabs.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-tab');
+        tabs.forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        document.getElementById('panel-edition').hidden = target !== 'edition';
+        document.getElementById('panel-how').hidden = target !== 'how';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

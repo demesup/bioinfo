@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Restriction Times · Part 3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="paper">
+
+  <header class="masthead">
+    <div class="dateline">
+      <span>Vol. I · Lab 7 · Part 3</span>
+      <span>{{ today }}</span>
+      <span>Odds and motifs</span>
+    </div>
+    <h1 class="nameplate">The Restriction Times</h1>
+    <div class="rule-double"></div>
+    <div class="kicker">If you pick a base at random, how likely is it to start a restriction site?</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <a class="tab" href="/">Part 1 · one sequence</a>
+    <a class="tab" href="/part2">Part 2 · two genotypes</a>
+    <a class="tab active" href="/part3" aria-current="page">Part 3 · probability</a>
+  </nav>
+
+  <form class="controls" method="get" action="/part3">
+    <label>
+      <span class="label-text">Genome</span>
+      <select name="genome">
+        {% for gk, g in genomes.items() %}
+        <option value="{{ gk }}" {% if gk == key %}selected{% endif %}>{{ g.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Run the numbers</button>
+  </form>
+
+  <details class="explainer" open>
+    <summary>Explainer: what the probability means here</summary>
+    <div class="explainer-body">
+      <div class="explainer-col">
+        <h4>One position</h4>
+        <p>EcoRI's site is six bases: <code>GAATTC</code>. Under a random model where every base is equally likely (1/4), one starting position has the site with probability (1/4)<sup>6</sup> = 1/4,096. That is the chance a single base starts an EcoRI site.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>Many positions</h4>
+        <p>A genome of N bases has N − 5 starting positions. The expected number of sites is (N − 5) × p, and the chance of finding at least one is 1 − e<sup>−λ</sup>, where λ is that expected number. Sites are rare and spread out, so their count is close to a Poisson distribution.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>Real base mix</h4>
+        <p>Real genomes are not uniform. If A and T are more common, a motif with many As and Ts is more likely. The composition model multiplies the frequencies of the bases in the motif. The Monte Carlo column checks the theory: it builds random sequences with the same base mix and counts how many contain the motif.</p>
+      </div>
+    </div>
+  </details>
+
+  {% if page %}
+  <main>
+    <section class="lead">
+      <div class="kicker-small">Front page · {{ page.genome_label }}</div>
+      <h2 class="headline">{{ page.headline }}</h2>
+      <p class="dek">{{ page.dek }}</p>
+      <div class="lead-stats">
+        <div><strong>{{ "{:,}".format(page.length) }}</strong><span>bases</span></div>
+        <div><strong>{{ "%.0f"|format(page.freqs.A * 100) }}/{{ "%.0f"|format(page.freqs.C * 100) }}/{{ "%.0f"|format(page.freqs.G * 100) }}/{{ "%.0f"|format(page.freqs.T * 100) }}</strong><span>A / C / G / T %</span></div>
+        {% for r in page.rows %}
+        <div style="--c: {{ r.color }}"><strong>{{ "%.0f"|format(r.p_at_least_one * 100) }}%</strong><span>{{ r.name }} · chance of ≥1 site</span></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="story">
+      <h3 class="section-head">The odds, enzyme by enzyme</h3>
+      <p class="caption">p is the chance that one starting position begins the motif. The expected count is λ = (N − k + 1) × p. The last column is the fraction of {{ page.trials }} random sequences, with the same length and base mix, that contain the motif.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Enzyme</th><th>Motif</th><th>Uniform p</th><th>Uniform: 1 in</th>
+            <th>This genome p</th><th>This genome: 1 in</th><th>Expected sites λ</th>
+            <th>Observed</th><th>P(≥1) = 1 − e<sup>−λ</sup></th><th>Monte Carlo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in page.rows %}
+          <tr>
+            <td><span class="dot" style="background: {{ r.color }}"></span>{{ r.name }}</td>
+            <td><code>{{ r.site }}</code></td>
+            <td>{{ "%.2e"|format(r.p_uniform) }}</td>
+            <td>{{ "{:,}".format(r.one_in_uniform) }}</td>
+            <td>{{ "%.2e"|format(r.p_comp) }}</td>
+            <td>{{ "{:,}".format(r.one_in_comp) if r.one_in_comp else "—" }}</td>
+            <td>{{ "%.2f"|format(r.expected) }}</td>
+            <td>{{ r.observed }}</td>
+            <td><strong>{{ "%.1f"|format(r.p_at_least_one * 100) }}%</strong></td>
+            <td>{{ "%.1f"|format(r.simulated * 100) }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="rule"></div>
+
+      <h3 class="section-head">Chance of at least one site, by length</h3>
+      <p class="caption">Each line is the composition model for one enzyme, plotted against sequence length on a log scale. The dotted line marks this genome's length. A longer sequence is more likely to contain a given motif.</p>
+      <svg class="curve" viewBox="0 0 {{ page.curve.width }} {{ page.curve.height }}" role="img" aria-label="Probability of finding a site against sequence length">
+        {% for t in page.curve.yticks %}
+        <line x1="{{ page.curve.left }}" y1="{{ t.y }}" x2="{{ page.curve.width - 20 }}" y2="{{ t.y }}" class="grid"/>
+        <text x="{{ page.curve.left - 8 }}" y="{{ t.y + 4 }}" text-anchor="end" class="axis-label">{{ t.label }}</text>
+        {% endfor %}
+        {% for t in page.curve.ticks %}
+        <text x="{{ t.x }}" y="{{ page.curve.bottom + 18 }}" text-anchor="middle" class="axis-label">{{ t.label }}</text>
+        {% endfor %}
+        <text x="{{ page.curve.left + page.curve.plot_w / 2 }}" y="{{ page.curve.height - 4 }}" text-anchor="middle" class="axis-label">sequence length (bases, log scale)</text>
+        <line x1="{{ page.curve.marker_x }}" y1="{{ page.curve.top }}" x2="{{ page.curve.marker_x }}" y2="{{ page.curve.bottom }}" class="genome-marker"/>
+        <text x="{{ page.curve.marker_x + 4 }}" y="{{ page.curve.top + 12 }}" class="axis-label">this genome</text>
+        {% for l in page.curve.lines %}
+        <polyline points="{{ l.points }}" fill="none" stroke="{{ l.color }}" stroke-width="2.5"><title>{{ l.name }}</title></polyline>
+        {% endfor %}
+      </svg>
+      <ol class="lane-key">
+        {% for r in page.rows %}
+        <li><span class="dot" style="background: {{ r.color }}"></span> {{ r.name }}: 1 in {{ "{:,}".format(r.one_in_comp) if r.one_in_comp else "—" }} bases</li>
+        {% endfor %}
+      </ol>
+
+      <div class="rule"></div>
+
+      <h3 class="section-head">Expected against observed</h3>
+      <p class="caption">Expected sites from the composition model (λ) against the sites actually found in this genome. With only a few sites, a difference of one is normal.</p>
+      <svg class="bars" viewBox="0 0 800 {{ page.rows|length * 60 + 10 }}" role="img" aria-label="Expected against observed site counts">
+        {% for r in page.rows %}
+        {% set y = loop.index0 * 60 + 8 %}
+        {% set scale = 300 %}
+        {% set maxv = [page.rows|map(attribute='expected')|max, page.rows|map(attribute='observed')|max, 1]|max %}
+        <text x="0" y="{{ y + 18 }}" class="row-label-small">{{ r.name }}</text>
+        <rect x="120" y="{{ y }}" width="{{ r.expected / maxv * scale }}" height="16" fill="{{ r.color }}" opacity="0.45"><title>expected {{ "%.2f"|format(r.expected) }}</title></rect>
+        <text x="{{ 126 + r.expected / maxv * scale }}" y="{{ y + 13 }}" class="axis-label">expected {{ "%.2f"|format(r.expected) }}</text>
+        <rect x="120" y="{{ y + 22 }}" width="{{ r.observed / maxv * scale }}" height="16" fill="{{ r.color }}"><title>observed {{ r.observed }}</title></rect>
+        <text x="{{ 126 + r.observed / maxv * scale }}" y="{{ y + 35 }}" class="axis-label">observed {{ r.observed }}</text>
+        {% endfor %}
+      </svg>
+    </section>
+
+    <footer class="colophon">
+      Uniform p is (1/4)<sup>k</sup>, where k is the motif length. Composition p multiplies the base frequencies of this genome.
+      Only the top strand is searched. Palindromic motifs read the same on the bottom strand, so every site is found once.
+      Monte Carlo uses {{ page.trials }} random sequences per enzyme, seeded so the numbers repeat.
+    </footer>
+  </main>
+  {% endif %}
+
+</div>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Restriction Times · Part 2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="paper">
+
+  <header class="masthead">
+    <div class="dateline">
+      <span>Vol. I · Lab 7 · Part 2</span>
+      <span>{{ today }}</span>
+      <span>Two genotypes, one virus</span>
+    </div>
+    <h1 class="nameplate">The Restriction Times</h1>
+    <div class="rule-double"></div>
+    <div class="kicker">Same enzymes, two versions of the same virus. Does the gel tell them apart?</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <a class="tab" href="/">Part 1 · one sequence</a>
+    <a class="tab active" href="/part2" aria-current="page">Part 2 · two genotypes</a>
+    <a class="tab" href="/part3">Part 3 · probability</a>
+  </nav>
+
+  {% for e in errors %}<div class="alert">{{ e }}</div>{% endfor %}
+
+  <details class="explainer" open>
+    <summary>Explainer: what Part 2 asks</summary>
+    <div class="explainer-body">
+      <div class="explainer-col">
+        <h4>Two versions of one virus</h4>
+        <p>Hepatitis B virus has several <em>genotypes</em>. They are different lineages of the same virus, and their genomes differ by several percent. Here we use <strong>LC784054.1</strong> (genotype C, 3,215 bases) and <strong>LC519816.1</strong> (genotype D, 3,182 bases), both complete genomes from NCBI.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>What is compared</h4>
+        <p>Each genome is cut with the same eight digests as in Part 1: uncut, each enzyme alone, each pair, and all three. Because the lengths differ, the two genomes are first aligned base by base. A site counts as shared when the other genome has a site at the aligned position.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>How to read it</h4>
+        <ul>
+          <li>A matching pair of lanes means the same pieces, so no site changed for that digest.</li>
+          <li>A band present in one lane and missing from the other means a site was gained or lost.</li>
+          <li>The lists under the gel give exact sizes, so you can check bands that look alike.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+  {% if page %}
+  <main>
+    <!-- ============ FRONT PAGE ============ -->
+    <section class="lead">
+      <div class="kicker-small">Front page · {{ page.acc_a }} against {{ page.acc_b }}</div>
+      <h2 class="headline">{{ page.title }}</h2>
+      <p class="dek">{{ page.dek }}</p>
+      <div class="lead-stats">
+        <div><strong>{{ "{:,}".format(page.len_a) }}</strong><span>bases in genotype C</span></div>
+        <div><strong>{{ "{:,}".format(page.len_b) }}</strong><span>bases in genotype D</span></div>
+        <div><strong>{{ page.identity }}%</strong><span>bases line up</span></div>
+        <div><strong>{{ page.changed_sites }}</strong><span>sites changed</span></div>
+        <div><strong>{{ page.matching_digests }} / {{ page.digests|length }}</strong><span>digests give the same pieces</span></div>
+      </div>
+    </section>
+
+    <!-- ============ WHAT CHANGED ============ -->
+    <section class="story">
+      <h3 class="section-head">Where the sites differ</h3>
+      <p class="caption">Each enzyme's sites in both genotypes, by base position in each genome. Sites are matched through the alignment, so a shift caused by an insertion or deletion does not count as a change.</p>
+      <table>
+        <thead><tr><th>Enzyme</th><th>Site</th><th>Genotype C sites</th><th>Genotype D sites</th><th>Shared</th><th>Only in A</th><th>Only in B</th></tr></thead>
+        <tbody>
+          {% for s in page.sites %}
+          <tr>
+            <td><span class="dot" style="background: {{ s.color }}"></span>{{ s.name }}</td>
+            <td><code>{{ s.site }}</code></td>
+            <td>{{ s.a|map('string')|join(', ') if s.a else '—' }}</td>
+            <td>{{ s.b|map('string')|join(', ') if s.b else '—' }}</td>
+            <td>{{ s.shared|length }}</td>
+            <td class="{% if s.only_a %}changed{% endif %}">{{ s.only_a|map('string')|join(', ') if s.only_a else '—' }}</td>
+            <td class="{% if s.only_b %}changed{% endif %}">{{ s.only_b|map('string')|join(', ') if s.only_b else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="rule"></div>
+
+      <!-- ============ GEL ============ -->
+      <h3 class="section-head">The gel, genotype against genotype</h3>
+      <p class="caption">Each digest has two adjacent lanes: <strong>A</strong> for {{ page.acc_a }} (genotype C) and <strong>B</strong> for {{ page.acc_b }} (genotype D). All lanes share one size scale. Matching pairs look identical, and any difference shows up as a band that is missing or moved.</p>
+      <svg class="gel gel-pairs" viewBox="0 0 {{ page.gel.width }} {{ page.gel.height }}" role="img" aria-label="Simulated gel comparing two genotypes">
+        <rect x="{{ page.gel.first_x - 10 }}" y="{{ page.gel.top - 6 }}" width="{{ page.gel.width - page.gel.first_x - 4 }}" height="{{ page.gel.bottom - page.gel.top + 16 }}" class="gel-bg"/>
+        <line x1="{{ page.gel.first_x - 10 }}" y1="{{ page.gel.top - 10 }}" x2="{{ page.gel.width - 14 }}" y2="{{ page.gel.top - 10 }}" class="wells"/>
+        <text x="{{ page.gel.first_x - 20 }}" y="{{ page.gel.top - 14 }}" class="axis-label" text-anchor="end">wells</text>
+        {% for t in page.gel.ticks %}
+        <line x1="{{ page.gel.first_x - 26 }}" y1="{{ t.y }}" x2="{{ page.gel.first_x - 14 }}" y2="{{ t.y }}" class="ladder-tick"/>
+        <text x="{{ page.gel.first_x - 30 }}" y="{{ t.y + 4 }}" class="axis-label" text-anchor="end">{{ t.label }}</text>
+        {% endfor %}
+        <text x="16" y="{{ (page.gel.top + page.gel.bottom) / 2 }}" class="axis-label" transform="rotate(-90 16 {{ (page.gel.top + page.gel.bottom) / 2 }})" text-anchor="middle">base pairs</text>
+        {% for lane in page.gel.lanes %}
+        {% set single = lane.enzymes|length == 1 %}
+        <text x="{{ lane.x + 23 }}" y="{{ page.gel.bottom + 22 }}" class="lane-num lane-tag-{{ lane.tag }}" text-anchor="middle">{{ lane.tag }}</text>
+        {% if lane.tag == 'A' %}
+        <text x="{{ lane.x + 29 }}" y="{{ page.gel.bottom + 40 }}" class="group-num" text-anchor="middle">{{ lane.group }}</text>
+        {% endif %}
+        {% for b in lane.bands %}
+        <rect x="{{ lane.x + 5 }}" y="{{ b.y - 3 }}" width="48" height="6" rx="2"
+              class="band" style="fill: {% if single %}{{ enzymes[lane.enzymes[0]].color }}{% else %}#2a2622{% endif %}; opacity: {{ b.opacity }}">
+          <title>{{ lane.name }} · genotype {{ "C" if lane.tag == "A" else "D" }}: {{ "{:,}".format(b.length) }} bp</title>
+        </rect>
+        {% endfor %}
+        {% endfor %}
+      </svg>
+      <ol class="lane-key lane-key-2">
+        {% for d in page.digests %}
+        <li><span class="lane-num-inline">{{ loop.index }}</span> {{ d.name }}</li>
+        {% endfor %}
+      </ol>
+
+      <div class="rule"></div>
+
+      <!-- ============ PIECE SIZES ============ -->
+      <h3 class="section-head">Piece sizes, digest by digest</h3>
+      <p class="caption">Piece sizes in base pairs, largest first. A digest marked <strong>same</strong> gives identical pieces in both genotypes.</p>
+      <table>
+        <thead><tr><th>#</th><th>Digest</th><th>Genotype C pieces</th><th>Genotype D pieces</th><th>Result</th></tr></thead>
+        <tbody>
+          {% for d in page.digests %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ d.name }}</td>
+            <td class="sizes">{{ d.sizes_a|map('string')|join(' · ') }}</td>
+            <td class="sizes">{{ d.sizes_b|map('string')|join(' · ') }}</td>
+            <td>{% if d.same %}<span class="same">same</span>{% else %}<span class="changed">differs</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="rule"></div>
+
+      <!-- ============ SIDE BY SIDE ============ -->
+      <h3 class="section-head">Side by side bars</h3>
+      <p class="caption">Each digest as two bars: genotype C (A) above genotype D (B). Identical bars mean identical pieces.</p>
+      <svg class="stacked" viewBox="0 0 {{ 620 + 220 }} {{ page.digests|length * 2 * 30 + 10 }}" role="img" aria-label="Piece comparison bars">
+        {% for i in range(page.digests|length) %}
+        {% set ra = page.stacked_a[i] %}
+        {% set rb = page.stacked_b[i] %}
+        {% set ya = i * 60 + 6 %}
+        {% set yb = ya + 26 %}
+        <text x="0" y="{{ ya + 15 }}" class="row-label-small">{{ i + 1 }} · A</text>
+        {% for s in ra.segs %}
+        <rect x="{{ s.x + 220 }}" y="{{ ya }}" width="{{ s.w }}" height="20" fill="{{ s.color }}" class="seg"><title>{{ "{:,}".format(s.length) }} bp</title></rect>
+        {% endfor %}
+        <text x="0" y="{{ yb + 15 }}" class="row-label-small">{{ i + 1 }} · B</text>
+        {% for s in rb.segs %}
+        <rect x="{{ s.x + 220 }}" y="{{ yb }}" width="{{ s.w }}" height="20" fill="{{ s.color }}" class="seg"><title>{{ "{:,}".format(s.length) }} bp</title></rect>
+        {% endfor %}
+        {% endfor %}
+      </svg>
+      <ol class="lane-key lane-key-2">
+        {% for d in page.digests %}
+        <li><span class="lane-num-inline">{{ loop.index }}</span> {{ d.name }}{% if not d.same %} <span class="changed">· differs</span>{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <footer class="colophon">
+      Both genomes are NCBI complete sequences, downloaded for this lab. Sites are matched through a base-by-base alignment (difflib), so the two genomes can differ in length.
+      A site that is altered by a substitution shows up as one site lost in one genotype and absent from the other.
+    </footer>
+  </main>
+  {% endif %}
+
+</div>
+</body>
+</html>
