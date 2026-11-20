@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>The Alignment Gazette · Lab 8</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="paper">
+
+  <header class="masthead">
+    <div class="dateline">
+      <span>Vol. I · Lab 8</span>
+      <span>{{ today }}</span>
+      <span>Price: one global alignment</span>
+    </div>
+    <h1 class="nameplate">The Alignment Gazette</h1>
+    <div class="rule-double"></div>
+    <div class="kicker">Two sequences go in, one optimal alignment comes out. Needleman–Wunsch, dynamic programming, traced back step by step.</div>
+  </header>
+
+  <form class="controls" method="post" enctype="multipart/form-data" id="align-form">
+    <div class="control-row">
+      <label>
+        <span class="label-text">Load a preset</span>
+        <select name="preset" id="preset">
+          <option value="">— choose —</option>
+          {% for key, p in presets.items() %}
+          <option value="{{ key }}" {% if preset == key %}selected{% endif %}>{{ p.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="seq-grid">
+      <label class="seq">
+        <span class="label-text">Sequence 1</span>
+        <textarea name="s1" rows="4" spellcheck="false" placeholder="ACCGTGAAGCCAATAC&#10;or paste FASTA">{{ s1 }}</textarea>
+        <input type="file" name="s1_file" accept=".fasta,.fa,.fna,.txt">
+        <span class="hint">Upper or lower case. A, C, G, T only. An uploaded file replaces the text.</span>
+      </label>
+      <label class="seq">
+        <span class="label-text">Sequence 2</span>
+        <textarea name="s2" rows="4" spellcheck="false" placeholder="AGCGTGCAGCCAATAC&#10;or paste FASTA">{{ s2 }}</textarea>
+        <input type="file" name="s2_file" accept=".fasta,.fa,.fna,.txt">
+        <span class="hint">Up to {{ max_bases }} bases per sequence.</span>
+      </label>
+    </div>
+
+    <fieldset class="scheme">
+      <legend>Scoring scheme</legend>
+      <label><span class="label-text">Match</span><input type="number" name="match" value="{{ scheme.match }}" min="-10" max="10" step="1"></label>
+      <label><span class="label-text">Mismatch</span><input type="number" name="mismatch" value="{{ scheme.mismatch }}" min="-10" max="10" step="1"></label>
+      <label><span class="label-text">Gap</span><input type="number" name="gap" value="{{ scheme.gap }}" min="-10" max="10" step="1"></label>
+    </fieldset>
+
+    <button type="submit">Print the edition</button>
+  </form>
+
+  {% for e in errors %}<div class="alert">{{ e }}</div>{% endfor %}
+
+  {% if edition %}
+  <article class="edition">
+
+    <section class="lead">
+      <div class="kicker-small">Lead story · Global alignment</div>
+      <h2 class="headline">{{ edition.title }}</h2>
+      <p class="dek">{{ edition.dek }}</p>
+      <div class="stats">
+        <div class="stat"><span class="num">{{ edition.score }}</span><span class="cap">Optimal score</span></div>
+        <div class="stat"><span class="num">{{ edition.identity }}%</span><span class="cap">Identity</span></div>
+        <div class="stat"><span class="num">{{ edition.matches }}</span><span class="cap">Matches</span></div>
+        <div class="stat"><span class="num">{{ edition.mismatches }}</span><span class="cap">Mismatches</span></div>
+        <div class="stat"><span class="num">{{ edition.gaps }}</span><span class="cap">Gaps</span></div>
+        <div class="stat"><span class="num">{{ edition.columns }}</span><span class="cap">Columns</span></div>
+      </div>
+    </section>
+
+    <section class="alignment">
+      <h3 class="section-title">The alignment</h3>
+      <p class="caption">Sequence 1: {{ edition.len_a }} bases · Sequence 2: {{ edition.len_b }} bases · Scheme: match {{ edition.scheme.match }}, mismatch {{ edition.scheme.mismatch }}, gap {{ edition.scheme.gap }}. A vertical bar marks an identical column; a dash is a gap.</p>
+      <div class="block-wrap">
+        {% for b in edition.blocks %}
+        <div class="block">
+          <div class="row"><span class="pos">{{ b.from_a or '' }}</span><span class="seq-line">{{ b.top }}</span><span class="pos">{{ b.to_a }}</span></div>
+          <div class="row"><span class="pos"></span><span class="seq-line mid">{{ b.mid }}</span><span class="pos"></span></div>
+          <div class="row"><span class="pos">{{ b.from_b or '' }}</span><span class="seq-line">{{ b.bottom }}</span><span class="pos">{{ b.to_b }}</span></div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="caption">Top line: sequence 1. Bottom line: sequence 2. Numbers are base positions, counted without gaps.</p>
+      <div class="matrix-toolbar">
+        <button type="button" class="tool-btn" id="copy-alignment">Copy alignment</button>
+        <button type="button" class="tool-btn" id="download-alignment">Download .txt</button>
+        <span class="hint" id="action-status" role="status"></span>
+      </div>
+      <textarea id="alignment-plain" class="sr-only" readonly tabindex="-1">{{ edition.plain }}</textarea>
+    </section>
+
+    <section class="matrix-section">
+      <h3 class="section-title">The matrix, traced back</h3>
+      {% if edition.matrix %}
+      <p class="caption">Each cell holds the best score for aligning the first <em>i</em> bases of sequence 1 with the first <em>j</em> bases of sequence 2. The dark line is the path the traceback followed from the origin to the bottom-right corner.</p>
+      <div class="matrix-toolbar">
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="zoom-reset">Fit</button>
+        <button type="button" class="tool-btn" id="export-png">Export PNG</button>
+        <button type="button" class="tool-btn" id="fullscreen-btn">Fullscreen</button>
+        <span class="hint">Scroll or use the buttons to zoom · drag to pan · double-click to zoom in · numbers appear once the cells are large enough to hold them</span>
+      </div>
+      <div class="matrix-canvas-wrap" id="matrix-wrap">
+        <canvas id="matrix-canvas" aria-label="Dynamic programming matrix heatmap"></canvas>
+        <div id="matrix-tip" class="matrix-tip" hidden></div>
+      </div>
+      <div class="legend">
+        <span id="legend-min"></span>
+        <div id="legend-bar"></div>
+        <span id="legend-max"></span>
+        <span class="hint">low score → high score</span>
+      </div>
+      <script id="matrix-data" type="application/json">{{ edition.matrix|tojson }}</script>
+      <script src="{{ url_for('static', filename='matrix.js') }}"></script>
+      {% else %}
+      <p class="note">{{ edition.matrix_note }}</p>
+      {% endif %}
+    </section>
+
+  </article>
+  {% endif %}
+
+  <details class="explainer howto">
+    <summary>How to read the heatmap (no biology background needed)</summary>
+    <div class="howto-body">
+      <div class="howto-col">
+        <h4>What the colours mean</h4>
+        <p>Each square holds one number: a score. <strong>Blue</strong> is a low score, <strong>red</strong> is a high score, and yellow and orange sit in between. The legend under the grid shows the scale.</p>
+        <p>Matches add points. Mismatches and gaps subtract points. High scores mean the two sequences line up well so far; low scores mean they do not.</p>
+      </div>
+      <div class="howto-col">
+        <h4>What one square means</h4>
+        <p>Take the square in row <em>i</em>, column <em>j</em>. Its score is the best score you can get by lining up the first <em>i</em> letters of sequence 1 against the first <em>j</em> letters of sequence 2.</p>
+        <p>The grid fills from the top-left corner, so the <strong>bottom-right square</strong> holds the score for the whole pair. That is the score at the top of the page.</p>
+      </div>
+      <div class="howto-col">
+        <h4>Reading the dark line</h4>
+        <p>The dark line is the chosen alignment, from the top-left to the bottom-right:</p>
+        <ul>
+          <li><strong>Diagonal step:</strong> one letter from each sequence sits side by side (a match or a mismatch).</li>
+          <li><strong>Straight-down step:</strong> a letter of sequence 1 sits against a gap.</li>
+          <li><strong>Straight-across step:</strong> a letter of sequence 2 sits against a gap.</li>
+        </ul>
+      </div>
+      <div class="howto-col howto-wide">
+        <h4>A small worked example: ACGT against ACT</h4>
+        <p>Scores: +1 for a match, −1 for a mismatch or gap. The letters run along the edges, and ∅ means "nothing yet".</p>
+        <pre class="worked">          ∅    A    C    T
+    ∅     0   -1   -2   -3
+    A    -1    1    0   -1
+    C    -2    0    2    1
+    G    -3   -1    1    1
+    T    -4   -2    0    2</pre>
+        <p>Follow the dark line: A matches A (diagonal), C matches C (diagonal), G has no partner so it sits against a gap (straight down), then T matches T (diagonal). The alignment is:</p>
+        <pre class="worked">ACGT
+|| |
+AC-T</pre>
+        <p>The bottom-right score is 2, the same score the page gives this pair.</p>
+      </div>
+      <div class="howto-col howto-wide">
+        <h4>Using the grid</h4>
+        <ul>
+          <li><strong>Hover</strong> a square: the tooltip says which letters it compares.</li>
+          <li><strong>Zoom in</strong> (wheel, + button, or double-click) until numbers appear in the squares.</li>
+          <li><strong>Follow the dark line</strong> from top-left to bottom-right and read the alignment step by step.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+  <details class="explainer" {% if not edition %}open{% endif %}>
+    <summary>Explainer: how the algorithm works</summary>
+    <div class="explainer-body">
+      <div class="explainer-col">
+        <h4>The question</h4>
+        <p>Two DNA sequences differ by mutations, insertions and deletions. A global alignment lines them up from the first base to the last, inserting gaps where needed, so that as many bases as possible sit opposite identical bases.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>The matrix</h4>
+        <p>Cell <em>F</em>[i][j] is the best score for the first <em>i</em> bases of sequence 1 against the first <em>j</em> of sequence 2. The first row and column count up by the gap score. Every other cell takes the best of three moves: a diagonal step that pairs two bases, an upward step that puts a gap in sequence 2, or a leftward step that puts a gap in sequence 1.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>The traceback</h4>
+        <p>Start at the bottom-right cell and step back to the origin, always following a move that produced the cell's value. Diagonal is tried first, then up, then left. Reverse the steps and you have the alignment. The score is the bottom-right cell.</p>
+      </div>
+      <div class="explainer-col">
+        <h4>Reading the output</h4>
+        <ul>
+          <li><strong>Vertical bar:</strong> the two bases are identical.</li>
+          <li><strong>Blank:</strong> a mismatch, or a gap on one side.</li>
+          <li><strong>Dash:</strong> a gap, inserted to keep the columns in step.</li>
+          <li><strong>Identity:</strong> identical columns divided by all columns.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+  <footer class="colophon">
+    <p>Global alignment only. Local alignment is not part of this lab. The JSON version of this page is at <code>/api/align</code>.</p>
+  </footer>
+
+</div>
+<script>
+  // Choosing a preset reloads the page with that pair filled in.
+  document.getElementById("preset").addEventListener("change", function (e) {
+    if (e.target.value) window.location = "/?preset=" + encodeURIComponent(e.target.value);
+  });
+</script>
+  <script src="{{ url_for('static', filename='actions.js') }}"></script>
+</body>
+</html>
