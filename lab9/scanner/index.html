@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Genome Gazette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f5efe2;
+    --ink: #1b1a17;
+    --muted: #5b5649;
+    --rule: #1b1a17;
+    --hair: #cfc6ad;
+    --accent: #9b1d1d;
+    --good: #1f5c3a;
+    --cell: #ebe3d0;
+    --max: #f2d5c4;
+    --serif-head: "Playfair Display", Georgia, "Times New Roman", serif;
+    --serif-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --mono: "Courier New", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #1d1c19; --ink: #ece5d3; --muted: #a9a290; --rule: #ece5d3;
+      --hair: #4a463c; --accent: #e0826f; --good: #8fd3a8; --cell: #2a2822; --max: #4a2f25;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #1d1c19; --ink: #ece5d3; --muted: #a9a290; --rule: #ece5d3;
+    --hair: #4a463c; --accent: #e0826f; --good: #8fd3a8; --cell: #2a2822; --max: #4a2f25;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif-body); font-size: 17px; line-height: 1.55; }
+  .page { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+
+  .masthead { text-align: center; border-bottom: 4px double var(--rule); padding-bottom: 10px; }
+  .dateline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 13px; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted); border-bottom: 1px solid var(--rule); padding: 6px 0; }
+  .nameplate { font-family: var(--serif-head); font-weight: 900; font-size: clamp(42px, 8.5vw, 88px); line-height: 1; margin: 14px 0 6px; }
+  .tagline { font-style: italic; color: var(--muted); margin: 0; }
+
+  section { border-bottom: 1px solid var(--rule); padding: 22px 0; }
+  .kicker { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; color: var(--accent); font-weight: 600; margin: 0 0 4px; }
+  h2 { font-family: var(--serif-head); font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 0 0 10px; }
+  h3 { font-family: var(--serif-head); font-size: 20px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  .deck { font-style: italic; color: var(--muted); font-size: 18px; margin: 0 0 14px; }
+  .lede::first-letter { float: left; font-family: var(--serif-head); font-weight: 900; font-size: 4.1em; line-height: .85; padding: 6px 8px 0 0; color: var(--accent); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .formula { font-family: var(--mono); background: var(--cell); padding: 8px 12px; border-left: 3px solid var(--accent); overflow-x: auto; font-size: 14px; margin: 10px 0 14px; }
+  .note { font-size: 14px; color: var(--muted); }
+
+  label { display: block; font-family: var(--serif-head); font-weight: 700; margin: 12px 0 4px; }
+  textarea, input[type="text"], input[type="number"], select {
+    width: 100%; font-family: var(--mono); font-size: 14px; color: var(--ink); background: transparent; border: 1px solid var(--ink); padding: 8px 10px;
+  }
+  textarea { min-height: 130px; resize: vertical; }
+  select { width: auto; min-width: 180px; padding: 6px 8px; }
+  input[type="number"] { width: 140px; }
+  button, .btn {
+    font-family: var(--serif-head); font-weight: 700; font-size: 15px; background: var(--ink); color: var(--paper); border: 0;
+    padding: 9px 16px; cursor: pointer; margin: 10px 8px 0 0; display: inline-block;
+  }
+  button:hover, .btn:hover { background: var(--accent); }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  button.ghost:hover { background: var(--ink); color: var(--paper); }
+  .error { color: var(--accent); font-weight: 600; margin-top: 10px; min-height: 1.2em; }
+  .status { font-size: 14px; color: var(--muted); margin-top: 8px; }
+
+  .drop { border: 2px dashed var(--ink); padding: 18px; text-align: center; background: var(--cell); cursor: pointer; transition: background .15s; }
+  .drop.over { background: var(--max); }
+  .drop strong { font-family: var(--serif-head); font-size: 18px; }
+  .drop input { display: none; }
+
+  .table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 14px; }
+  th, td { border: 1px solid var(--hair); padding: 6px 8px; text-align: right; white-space: nowrap; }
+  th { background: var(--cell); font-family: var(--serif-head); font-weight: 700; text-align: center; }
+  td.base, th.base { text-align: left; font-family: var(--serif-head); font-weight: 700; }
+  tr.total td { border-top: 2px solid var(--ink); font-weight: 700; }
+  td.neg20 { color: var(--accent); font-weight: 700; }
+  caption { caption-side: bottom; text-align: left; font-family: var(--serif-body); font-style: italic; color: var(--muted); font-size: 14px; padding-top: 6px; }
+  tr.hit td { background: var(--max); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); margin: 14px 0; }
+  .tile { padding: 10px 12px; border-right: 1px solid var(--hair); }
+  .tile:last-child { border-right: 0; }
+  .tile .k { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .tile .v { font-family: var(--serif-head); font-size: 26px; font-weight: 700; line-height: 1.15; }
+  .tile .s { font-size: 13px; color: var(--muted); }
+  .tile.alert .v { color: var(--accent); }
+
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chart-head .hint { font-size: 14px; color: var(--muted); font-style: italic; }
+  .plot-wrap { position: relative; border: 1px solid var(--hair); background: var(--paper); }
+  #chart { display: block; width: 100%; height: 340px; cursor: crosshair; touch-action: none; }
+  .tip { position: absolute; pointer-events: none; display: none; background: var(--ink); color: var(--paper); font-size: 13px;
+    padding: 6px 9px; white-space: nowrap; transform: translate(-50%, -115%); font-family: var(--mono); z-index: 2; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin: 10px 0; font-size: 15px; }
+  .controls label { display: inline; margin: 0; font-family: var(--serif-body); font-weight: 600; }
+  .controls input[type="range"] { width: 240px; accent-color: var(--accent); vertical-align: middle; }
+  .controls output { font-family: var(--mono); min-width: 4em; display: inline-block; }
+
+  .hist-row { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+  #hist { display: block; width: 100%; height: 220px; }
+  .hits-list button.row { background: transparent; color: var(--ink); border: 0; padding: 0; margin: 0; font-weight: 400; }
+  .hits-list button.row:hover { background: transparent; color: var(--accent); }
+
+  .headline-box { border: 3px double var(--rule); padding: 14px 16px; margin: 16px 0; text-align: center; }
+  .headline-box .big { font-family: var(--serif-head); font-weight: 900; font-size: clamp(20px, 3.6vw, 30px); line-height: 1.2; }
+  .headline-box .sub { color: var(--muted); font-style: italic; margin-top: 6px; }
+  .theme-btn { float: right; font-size: 13px; padding: 4px 10px; margin: 0; }
+
+  footer { margin-top: 28px; font-size: 13px; color: var(--muted); text-align: center; border-top: 4px double var(--rule); padding-top: 10px; }
+
+  @media (max-width: 760px) {
+    body { font-size: 16px; }
+    .two-col, .hist-row { grid-template-columns: 1fr; }
+    #chart { height: 280px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="dateline">
+      <span>Vol. IX &middot; Lab 9</span>
+      <span>Genome Scanner Edition</span>
+      <span>Every window, every base</span>
+    </div>
+    <div class="nameplate">The Genome Gazette</div>
+    <p class="tagline">A motif model read along an entire genome, one window at a time</p>
+  </header>
+
+  <!-- STEP 1 -->
+  <section id="step1">
+    <button class="ghost theme-btn" id="themeBtn" type="button">Dark / Light</button>
+    <p class="kicker">Step 1 &middot; The Inputs</p>
+    <h2>A genome and its examples go to press</h2>
+    <p class="deck">Drop a FASTA file, or paste one. Then give the example motifs that define the model.</p>
+
+    <div class="two-col">
+      <div>
+        <label>Genome (FASTA)</label>
+        <div class="drop" id="drop">
+          <strong>Drop a FASTA file here</strong><br>
+          <span class="note">or click to choose one (.fa, .fasta, .fna, .txt)</span>
+          <input type="file" id="file" accept=".fa,.fasta,.fna,.txt,.seq">
+        </div>
+        <div id="repoRow" style="display:none">
+          <label for="repoFile">Or pick a FASTA file from the repository</label>
+          <select id="repoFile" style="width:100%"></select>
+          <button class="ghost" id="loadRepo" type="button">Load selected file</button>
+        </div>
+        <div class="status" id="fileStatus">No file loaded. The paste box below is used instead.</div>
+        <button class="ghost" id="clearFile" type="button" style="display:none">Remove file</button>
+        <label for="fasta">Or paste FASTA</label>
+        <textarea id="fasta" spellcheck="false" style="min-height:110px"></textarea>
+        <label for="record">Record to scan</label>
+        <select id="record"></select>
+      </div>
+      <div>
+        <label for="motifSet">Motif set</label>
+        <select id="motifSet"></select>
+        <div class="set-actions">
+          <button class="ghost" id="newSet" type="button">New set</button>
+          <button class="ghost" id="deleteSet" type="button">Delete set</button>
+        </div>
+        <label for="setName">Set name</label>
+        <input type="text" id="setName" spellcheck="false">
+        <label for="motifs">Example motifs (the model is built from these)</label>
+        <textarea id="motifs" spellcheck="false" style="min-height:170px"></textarea>
+        <div class="status" id="setInfo"></div>
+        <button class="ghost" id="saveSet" type="button">Save set</button>
+        <p class="note">Separate by line, comma or space. All examples must have the same length; that length is the window size. Your sets are kept in this browser only. The lab set is built in; saving it creates a copy.</p>
+        <label for="precision">Number precision</label>
+        <select id="precision">
+          <option value="2" selected>Cut to 2 decimals (task rule)</option>
+          <option value="exact">Exact (no cutting)</option>
+        </select>
+      </div>
+    </div>
+    <button id="runBtn" type="button">Scan the genome</button>
+    <div class="error" id="error" role="alert"></div>
+  </section>
+
+  <div id="output"></div>
+
+  <footer>The Genome Gazette &middot; log-likelihood scoring against a background of 0.25 per base &middot; ln(0) printed as &minus;20 &middot; windows with non-ACGT bases are left unscored</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const BASES = "ACGT";
+  const BACKGROUND = 0.25;
+  const NEG_INF = -20;
+
+  const DEFAULT_MOTIFS = "ATTCCGAAGTG\nTACGCAATCGA\nCGTGCTTACAG\nGTAATCTGAGC\nTGATCAGGCTA\nGACCTAAGGAT\nTCGATATGCCG";
+  const DEMO_FASTA = ">S demo sequence\nagtcaatggctaagctaagccatta";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const nf = (n) => Number(n).toLocaleString("en-US");
+
+  /* ================= calculations (mirror scanner/scanner.py) ================= */
+
+  // Cut (truncate toward zero) to `dec` decimals. dec = null keeps the value exact.
+  function cut(x, dec) {
+    if (dec === null) return x;
+    if (x === 0) return 0;
+    const f = Math.pow(10, dec);
+    return Math.sign(x) * Math.floor(Math.abs(x) * f + 1e-9) / f;
+  }
+
+  function parseFasta(text) {
+    const recs = [];
+    let name = null;
+    let parts = [];
+    text.split(/\r?\n/).forEach((raw) => {
+      const line = raw.trim();
+      if (!line) return;
+      if (line[0] === ">") {
+        if (name !== null) recs.push({ name, seq: parts.join("") });
+        name = line.slice(1).trim();
+        parts = [];
+      } else {
+        if (name === null) name = "sequence";
+        parts.push(line);
+      }
+    });
+    if (name !== null) recs.push({ name, seq: parts.join("") });
+    return recs.map((r) => ({ name: r.name, seq: r.seq.replace(/\s/g, "").toUpperCase() }));
+  }
+
+  function parseExamples(text) {
+    const tokens = text.replace(/,/g, " ").split(/\s+/).filter(Boolean).map((t) => t.toUpperCase());
+    if (tokens.length === 0) throw new Error("No example motifs given.");
+    const L = tokens[0].length;
+    tokens.forEach((t) => {
+      if (!/^[ACGT]+$/.test(t)) throw new Error("Examples may contain only A, C, G, T: “" + t + "”");
+      if (t.length !== L) throw new Error("All examples must have length " + L + "; “" + t + "” has " + t.length + ".");
+    });
+    return tokens;
+  }
+
+  // Step 1: counts[base][pos]
+  function countMatrix(examples) {
+    const L = examples[0].length;
+    const counts = {};
+    BASES.split("").forEach((b) => (counts[b] = new Array(L).fill(0)));
+    examples.forEach((ex) => { for (let p = 0; p < L; p++) counts[ex[p]][p]++; });
+    return counts;
+  }
+
+  // Step 2: f = n / N
+  function frequencyMatrix(counts, N, dec) {
+    const f = {};
+    BASES.split("").forEach((b) => (f[b] = counts[b].map((c) => cut(c / N, dec))));
+    return f;
+  }
+
+  // Step 3: L = ln(f / 0.25), ln(0) -> -20
+  function likelihoodTable(freq, dec) {
+    const lk = {};
+    BASES.split("").forEach((b) => {
+      lk[b] = freq[b].map((f) => (f > 0 ? cut(Math.log(f / BACKGROUND), dec) : NEG_INF));
+    });
+    return lk;
+  }
+
+  // Step 4: score of every window; NaN where a window has a non-ACGT base
+  function scanAll(seq, lk, W) {
+    const n = Math.max(0, seq.length - W + 1);
+    const scores = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let total = 0;
+      for (let p = 0; p < W; p++) {
+        const row = lk[seq[i + p]];
+        if (!row) { total = NaN; break; }
+        total += row[p];
+      }
+      scores[i] = total;
+    }
+    return scores;
+  }
+
+  // Greedy non-overlapping top hits
+  function topHits(scores, W, k) {
+    const idx = [];
+    for (let i = 0; i < scores.length; i++) if (!isNaN(scores[i])) idx.push(i);
+    idx.sort((a, b) => scores[b] - scores[a]);
+    const chosen = [];
+    for (const i of idx) {
+      if (chosen.every((c) => Math.abs(c - i) >= W)) {
+        chosen.push(i);
+        if (chosen.length === k) break;
+      }
+    }
+    return chosen;
+  }
+
+  function runPipeline(examples, seq, dec) {
+    const W = examples[0].length;
+    const counts = countMatrix(examples);
+    const freq = frequencyMatrix(counts, examples.length, dec);
+    const lk = likelihoodTable(freq, dec);
+    const scores = scanAll(seq, lk, W);
+    return { W, counts, freq, lk, scores };
+  }
+
+  /* ================= state ================= */
+
+  const st = {
+    fileText: null,
+    fileName: null,
+    records: [],
+    recIndex: 0,
+    seq: "",
+    recName: "",
+    out: null,
+    dec: 2,
+    thr: 0,
+    view: [0, 0],
+    yMin: -20,
+    yMax: 0,
+    hover: null,
+    drag: null,
+    focus: null,
+    hits: [],
+    stats: null
+  };
+
+  /* ================= rendering: steps 2-4 ================= */
+
+  function fmtVal(x, dec) {
+    if (x === NEG_INF) return "−20.00";
+    const s = Math.abs(x).toFixed(dec === null ? 4 : dec);
+    return (x < 0 ? "−" : "") + s;
+  }
+
+  function matrixTable(caption, L, cell, cls, sumRow) {
+    let h = '<div class="table-wrap"><table><caption>' + esc(caption) + '</caption><thead><tr><th class="base">Base</th>';
+    for (let p = 1; p <= L; p++) h += "<th>" + p + "</th>";
+    h += "</tr></thead><tbody>";
+    BASES.split("").forEach((b) => {
+      h += '<tr><td class="base">' + b + "</td>";
+      for (let p = 0; p < L; p++) h += '<td class="' + (cls ? cls(b, p) : "") + '">' + cell(b, p) + "</td>";
+      h += "</tr>";
+    });
+    if (sumRow) h += sumRow(L);
+    return h + "</tbody></table></div>";
+  }
+
+  function renderSteps234(out, examples, dec) {
+    const { W, counts, freq, lk } = out;
+    const N = examples.length;
+    const dp = dec === null ? null : dec;
+    let h = "";
+
+    h += '<section id="step2"><p class="kicker">Step 2 &middot; The Count Matrix</p><h2>Counting the examples, column by column</h2>';
+    h += '<p class="deck">Each cell is how many of the ' + N + " examples carry that base at that position.</p>";
+    h += matrixTable("n(base, position) over N = " + N, W,
+      (b, p) => counts[b][p], null,
+      (L) => {
+        let r = '<tr class="total"><td class="base">Sum</td>';
+        for (let p = 0; p < L; p++) {
+          const s = BASES.split("").reduce((a, b) => a + counts[b][p], 0);
+          r += "<td>" + s + "</td>";
+        }
+        return r + "</tr>";
+      });
+    h += "</section>";
+
+    h += '<section id="step3"><p class="kicker">Step 3 &middot; The Frequency Matrix</p><h2>From counts to shares</h2>';
+    h += '<div class="formula">f(base, pos) = n(base, pos) / N = n / ' + N + "</div>";
+    h += matrixTable("Frequencies" + (dp === null ? " (exact)" : " (cut to " + dp + " decimals)"), W,
+      (b, p) => freq[b][p].toFixed(dp === null ? 4 : dp), null, null);
+    h += '<p class="note">' + (dp === null ? "Exact values, no cutting." : "Values are cut to 2 decimals, not rounded.") + "</p></section>";
+
+    h += '<section id="step4"><p class="kicker">Step 4 &middot; The Likelihood Table</p><h2>Log-odds against chance</h2>';
+    h += '<div class="formula">L(base, pos) = ln( f(base, pos) / 0.25 ) &nbsp; with ln(0) := &minus;20</div>';
+    h += matrixTable("Likelihood table", W,
+      (b, p) => fmtVal(lk[b][p], dp), (b, p) => (lk[b][p] === NEG_INF ? "neg20" : ""), null);
+    h += '<p class="note">Red cells: zero frequency, so ln(0) is replaced by &minus;20.</p></section>';
+    return h;
+  }
+
+  /* ================= rendering: step 5 shell ================= */
+
+  function renderStep5Shell() {
+    return '' +
+      '<section id="step5"><p class="kicker">Step 5 &middot; The Scan</p>' +
+      '<h2 id="scanHeadline">Reading the genome, window by window</h2>' +
+      '<p class="deck" id="scanDeck"></p>' +
+      '<div class="tiles" id="tiles"></div>' +
+
+      '<div class="chart-head"><h3 style="margin:0">Score along the genome</h3>' +
+      '<span class="hint">Drag across the chart to zoom. Double-click to reset. Hover for details.</span></div>' +
+      '<div class="plot-wrap" id="plotWrap"><canvas id="chart"></canvas><div class="tip" id="tip"></div></div>' +
+
+      '<div class="controls">' +
+      '<button class="ghost" id="resetZoom" type="button">Reset zoom</button>' +
+      '<label for="thr">Threshold</label><input type="range" id="thr" step="0.01">' +
+      '<output id="thrOut" for="thr"></output>' +
+      '<span class="note" id="thrCount"></span>' +
+      '<button class="ghost" id="csvBtn" type="button">Download all scores (CSV)</button>' +
+      '</div>' +
+
+      '<div class="hist-row" style="margin-top:14px">' +
+      '<div><h3 style="margin:0 0 6px">How the scores are distributed</h3><canvas id="hist"></canvas>' +
+      '<p class="note">Each bar counts windows whose score falls in that range. Red bars are at or above the threshold.</p></div>' +
+      '<div><h3 style="margin:0 0 6px">Top hits</h3><p class="note">Non-overlapping peaks, best first. Click a row to zoom to it.</p>' +
+      '<div class="table-wrap hits-list" id="hits"></div></div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  /* ================= chart ================= */
+
+  let canvas = null; // set after the step 5 markup is rendered
+  const ML = 64, MR = 16, MT = 14, MB = 38;
+  let cw = 0, ch = 0;
+
+  function niceStep(range) {
+    const raw = range / 6;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+    for (const m of [1, 2, 5, 10]) if (m * pow >= raw) return m * pow;
+    return 10 * pow;
+  }
+
+  function sizeCanvas(c) {
+    const r = c.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.max(1, Math.round(r.width * dpr));
+    c.height = Math.max(1, Math.round(r.height * dpr));
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: r.width, h: r.height };
+  }
+
+  function drawChart() {
+    if (!st.out) return;
+    const { ctx, w, h } = sizeCanvas(canvas);
+    cw = w; ch = h;
+    const scores = st.out.scores;
+    const N = scores.length;
+    const pw = cw - ML - MR, ph = ch - MT - MB;
+    let [a, b] = st.view;
+    const span = Math.max(1, b - a);
+    const X = (i) => ML + ((i - a) / span) * pw;
+    const Y = (v) => MT + ((st.yMax - v) / (st.yMax - st.yMin)) * ph;
+    const ink = css("--ink"), muted = css("--muted"), hair = css("--hair"), accent = css("--accent");
+
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.font = "12px Consolas, 'Courier New', monospace";
+
+    // y grid
+    const step = niceStep(st.yMax - st.yMin);
+    ctx.lineWidth = 1;
+    ctx.fillStyle = muted;
+    for (let v = Math.ceil(st.yMin / step) * step; v <= st.yMax + 1e-9; v += step) {
+      const y = Y(v);
+      ctx.strokeStyle = Math.abs(v) < 1e-9 ? ink : hair;
+      ctx.lineWidth = Math.abs(v) < 1e-9 ? 1.5 : 1;
+      ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke();
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText((v < 0 ? "−" : "") + Math.abs(v).toFixed(0), ML - 8, y);
+    }
+    ctx.save();
+    ctx.translate(16, MT + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "13px Georgia, serif";
+    ctx.fillText("score", 0, 0);
+    ctx.restore();
+
+    // hit shading: contiguous runs at/above threshold
+    const lo = Math.max(0, Math.floor(a)), hi = Math.min(N - 1, Math.ceil(b));
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = accent;
+    let run = -1;
+    for (let i = lo; i <= hi + 1; i++) {
+      const on = i <= hi && !isNaN(scores[i]) && scores[i] >= st.thr;
+      if (on && run < 0) run = i;
+      if (!on && run >= 0) {
+        const x0 = Math.max(ML, X(run) - 0.5), x1 = Math.min(ML + pw, X(i - 1) + 0.5);
+        ctx.fillRect(x0, MT, Math.max(1, x1 - x0), ph);
+        run = -1;
+      }
+    }
+    ctx.restore();
+
+    // threshold line
+    const ty = Y(st.thr);
+    ctx.save();
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(ML, ty); ctx.lineTo(ML + pw, ty); ctx.stroke();
+    ctx.restore();
+
+    // the series: every window is a point on the line
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ML, MT, pw, ph);
+    ctx.clip();
+    if (span <= pw * 2) {
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.beginPath();
+      let pen = false;
+      for (let i = lo; i <= hi; i++) {
+        const v = scores[i];
+        if (isNaN(v)) { pen = false; continue; }
+        const x = X(i), y = Y(v);
+        if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      if (span <= pw / 3) {
+        for (let i = lo; i <= hi; i++) {
+          const v = scores[i];
+          if (!isNaN(v) && v >= st.thr) { ctx.beginPath(); ctx.arc(X(i), Y(v), 2.6, 0, Math.PI * 2); ctx.fill(); }
+        }
+      }
+    } else {
+      // more windows than pixels: per pixel column keep min, max and mean
+      const cols = Math.max(1, Math.floor(pw));
+      const mn = new Float64Array(cols).fill(Infinity);
+      const mx = new Float64Array(cols).fill(-Infinity);
+      const sum = new Float64Array(cols);
+      const cnt = new Int32Array(cols);
+      for (let i = lo; i <= hi; i++) {
+        const v = scores[i];
+        if (isNaN(v)) continue;
+        const c = Math.min(cols - 1, Math.max(0, Math.floor(((i - a) / span) * cols)));
+        cnt[c]++; sum[c] += v;
+        if (v < mn[c]) mn[c] = v;
+        if (v > mx[c]) mx[c] = v;
+      }
+      ctx.strokeStyle = muted; ctx.globalAlpha = 0.5; ctx.lineWidth = 1;
+      for (let c = 0; c < cols; c++) {
+        if (!cnt[c]) continue;
+        const x = ML + c + 0.5;
+        ctx.beginPath(); ctx.moveTo(x, Y(mx[c])); ctx.lineTo(x, Y(mn[c])); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.beginPath();
+      let pen = false;
+      for (let c = 0; c < cols; c++) {
+        if (!cnt[c]) { pen = false; continue; }
+        const x = ML + c + 0.5, y = Y(sum[c] / cnt[c]);
+        if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // focus marker (from top hits)
+    if (st.focus !== null && st.focus >= a && st.focus <= b) {
+      const v = scores[st.focus];
+      ctx.save();
+      ctx.strokeStyle = accent; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(X(st.focus), Y(v), 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // x axis ticks in genome positions (1-based window start)
+    ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.font = "12px Consolas, 'Courier New', monospace";
+    for (let k = 0; k <= 5; k++) {
+      const i = a + (k * span) / 5;
+      const x = X(i);
+      ctx.strokeStyle = hair; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, MT + ph); ctx.lineTo(x, MT + ph + 4); ctx.stroke();
+      ctx.fillText(nf(Math.round(i) + 1), x, MT + ph + 7);
+    }
+    ctx.font = "13px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("window start position", ML + pw / 2, MT + ph + 22);
+
+    // hover crosshair
+    if (st.hover !== null && st.hover >= a && st.hover <= b && !isNaN(scores[st.hover])) {
+      const x = X(st.hover), y = Y(scores[st.hover]);
+      ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(x, MT); ctx.lineTo(x, MT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // drag selection
+    if (st.drag) {
+      const x0 = Math.min(st.drag.x0, st.drag.x1), x1 = Math.max(st.drag.x0, st.drag.x1);
+      ctx.save();
+      ctx.globalAlpha = 0.18; ctx.fillStyle = ink;
+      ctx.fillRect(x0, MT, x1 - x0, ph);
+      ctx.restore();
+    }
+  }
+
+  function drawHist() {
+    if (!st.out) return;
+    const { ctx, w, h } = sizeCanvas($("hist"));
+    const scores = st.out.scores;
+    const bins = 40;
+    const counts = new Array(bins).fill(0);
+    const span = st.yMax - st.yMin || 1;
+    for (let i = 0; i < scores.length; i++) {
+      const v = scores[i];
+      if (isNaN(v)) continue;
+      const k = Math.min(bins - 1, Math.max(0, Math.floor(((v - st.yMin) / span) * bins)));
+      counts[k]++;
+    }
+    const maxC = Math.max(1, ...counts);
+    const ML2 = 10, MR2 = 10, MT2 = 10, MB2 = 26;
+    const pw = w - ML2 - MR2, ph = h - MT2 - MB2;
+    const ink = css("--ink"), muted = css("--muted"), accent = css("--accent");
+    ctx.clearRect(0, 0, w, h);
+    const bw = pw / bins;
+    for (let k = 0; k < bins; k++) {
+      const v0 = st.yMin + (k / bins) * span;
+      const bh = (counts[k] / maxC) * ph;
+      const x = ML2 + k * bw;
+      ctx.fillStyle = v0 >= st.thr ? accent : muted;
+      ctx.globalAlpha = v0 >= st.thr ? 0.9 : 0.55;
+      ctx.fillRect(x + 1, MT2 + ph - bh, Math.max(1, bw - 2), bh);
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = ink; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(ML2, MT2 + ph + 0.5); ctx.lineTo(ML2 + pw, MT2 + ph + 0.5); ctx.stroke();
+    const tx = ML2 + ((st.thr - st.yMin) / span) * pw;
+    ctx.strokeStyle = accent; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(tx, MT2); ctx.lineTo(tx, MT2 + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = muted; ctx.font = "12px Consolas, 'Courier New', monospace";
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(st.yMin.toFixed(0), ML2, MT2 + ph + 6);
+    ctx.textAlign = "right";
+    ctx.fillText(st.yMax.toFixed(0), ML2 + pw, MT2 + ph + 6);
+    ctx.textAlign = "center";
+    ctx.fillText("score", ML2 + pw / 2, MT2 + ph + 6);
+  }
+
+  /* ================= stats, hits, tiles ================= */
+
+  function computeStats() {
+    const s = st.out.scores;
+    let mn = Infinity, mx = -Infinity, sum = 0, valid = 0, above = 0, argmax = -1;
+    for (let i = 0; i < s.length; i++) {
+      const v = s[i];
+      if (isNaN(v)) continue;
+      valid++; sum += v;
+      if (v < mn) mn = v;
+      if (v > mx) { mx = v; argmax = i; }
+      if (v >= st.thr) above++;
+    }
+    st.stats = { mn, mx, mean: valid ? sum / valid : NaN, valid, above, argmax, total: s.length, len: st.seq.length };
+  }
+
+  function updateTiles() {
+    const S = st.stats;
+    const W = st.out.W;
+    const dec = st.dec;
+    $("tiles").innerHTML =
+      '<div class="tile"><div class="k">Genome length</div><div class="v">' + nf(S.len) + '</div><div class="s">bases in ' + esc(st.recName) + '</div></div>' +
+      '<div class="tile"><div class="k">Windows scored</div><div class="v">' + nf(S.valid) + '</div><div class="s">of ' + nf(S.total) + ' (width ' + W + ')</div></div>' +
+      '<div class="tile"><div class="k">Best score</div><div class="v">' + fmtVal(S.mx, dec) + '</div><div class="s">at position ' + nf(S.argmax + 1) + '</div></div>' +
+      '<div class="tile"><div class="k">Lowest score</div><div class="v">' + fmtVal(S.mn, dec) + '</div><div class="s">mean ' + fmtVal(S.mean, dec) + '</div></div>' +
+      '<div class="tile alert"><div class="k">At or above threshold</div><div class="v">' + nf(S.above) + '</div><div class="s">threshold ' + fmtVal(st.thr, dec) + '</div></div>';
+    $("scanDeck").textContent = "Window size " + W + ". " + nf(S.total) + " windows slid along " + st.recName + ", one base at a time.";
+    $("thrCount").textContent = nf(S.above) + " windows at or above the threshold";
+    $("thrOut").textContent = fmtVal(st.thr, dec);
+  }
+
+  function renderHits() {
+    const W = st.out.W;
+    const scores = st.out.scores;
+    let h = '<table><thead><tr><th>#</th><th>Position</th><th class="base">Window</th><th>Score</th></tr></thead><tbody>';
+    st.hits.forEach((i, r) => {
+      const win = st.seq.substr(i, W);
+      h += '<tr class="' + (st.focus === i ? "hit" : "") + '"><td>' + (r + 1) + '</td><td><button class="row" data-i="' + i + '" type="button">' + nf(i + 1) + '</button></td><td class="base">' +
+        esc(win) + "</td><td>" + fmtVal(scores[i], st.dec) + "</td></tr>";
+    });
+    h += "</tbody></table>";
+    $("hits").innerHTML = h;
+  }
+
+  function setView(a, b) {
+    const N = st.out.scores.length;
+    a = Math.max(0, Math.floor(a));
+    b = Math.min(N - 1, Math.ceil(b));
+    if (b - a < 2) { const mid = (a + b) / 2; a = Math.max(0, Math.floor(mid - 5)); b = Math.min(N - 1, a + 10); }
+    st.view = [a, b];
+  }
+
+  function refreshAll() {
+    computeStats();
+    updateTiles();
+    drawChart();
+    drawHist();
+  }
+
+  /* ================= pipeline entry ================= */
+
+  /* ----- motif sets: several named example sets, built-in lab set + your own ----- */
+
+  const LAB_SET_ID = "lab9";
+  // Generated by generate_sets.py (seeded); longer motifs for big genomes.
+  const GENERATED_SETS = [
+  {
+    "id": "gen16",
+    "name": "Generated 16 \u00d7 10 (genome ~1\u201310 Mb)",
+    "text": "GTTATCTATCCCAGGG\nCTTGTATATGGCACGC\nCTGTACTAAGCCAGGG\nGTAGTCAACTCCAGGT\nCTTGTCGTTGCCTAGC\nGTTGTTTGTGGCAGGG\nGTTGTTGAGGCCACGC\nGTTGTCTATTTTAGGG\nGTTGTCTATGCCAGGG\nACTGTCAATGCCAGAG"
+  },
+  {
+    "id": "gen20",
+    "name": "Generated 20 \u00d7 15 (genome ~10\u2013100 Mb)",
+    "text": "CGAGTATCAACATTTCCTGG\nCGAGCATCAACGTTGACGGC\nTGAGCATTGATGCTTCCGTG\nAGAGCATAACAGTTTACGGC\nCGTCGATTAATGTGTCCGGC\nCGCGCATCAACTTTTCCGCG\nCGAGCCTTAACGTTCCAGGG\nCGAGCATTAACGTTTGCGGG\nCGAGCATTAACGAATCCCGG\nCCGGCATTAAAGTTTGCGGA\nCCACCCTTAACGTTGCCTGG\nGTAGATTCAAAGTTTCCAGT\nCGAGCAGTAACGTTTCCGGG\nCGAGGTTTTGCTTTTCCGGG\nCGAGATATCGAGTTTCCGGG"
+  },
+  {
+    "id": "gen24",
+    "name": "Generated 24 \u00d7 20 (genome >100 Mb)",
+    "text": "GCCCCCCCGGTTAAGTTGGATCGG\nTACCCCACGATGAACTCGTAACGG\nTCCCCCACGATCATCTTGTAGCGC\nTACCCCAAACTTGAAGTGTAGCGG\nTCCCAAGCGATTAACTTGTCGCGG\nTCCCCAACGATTAACTTGTAGCGG\nTCCCGCACGAATAACTTGTTGCGG\nTCCCCCACGATTACCTTGTATCGG\nGCCCCCACGATTAACTTTTAGAGG\nACCCCCACGGTTATTTTGCAGCGG\nTCCCCCACGAGTAACTTGTAGCCG\nCCCCCCGCGGTTAACTTGTCGCCA\nGCCCGAACAATCAACTTGTATCAG\nTCCCCCGCGACTAACTTCTATCGG\nTCCCCCACGATTAATTAGTGCCGG\nACCCCCACGATAAACGCGAAACTT\nTCCCCCACAGTCAAGTTGTACCAC\nCCACCCATGAGTAAAGTACAGCGG\nTACGCCACAATCAACTTGTAGCGG\nTCCATCACGAGTAACTTGCGGCGG"
+  }
+];
+  let sets = [{ id: LAB_SET_ID, name: "Lab 9 set (7 × 11)", text: DEFAULT_MOTIFS, preset: true }]
+    .concat(GENERATED_SETS.map((g) => ({ id: g.id, name: g.name, text: g.text, preset: true })));
+  let currentSetId = LAB_SET_ID;
+
+  function loadCustomSets() {
+    try {
+      const raw = localStorage.getItem("gazette.motifSets");
+      if (!raw) return;
+      JSON.parse(raw).forEach((s) => {
+        if (s && typeof s.id === "string" && typeof s.name === "string" && typeof s.text === "string") {
+          sets.push({ id: s.id, name: s.name, text: s.text });
+        }
+      });
+    } catch (e) {
+      // storage unavailable or corrupt: start with the built-in set only
+    }
+  }
+
+  function persistCustomSets() {
+    try {
+      localStorage.setItem("gazette.motifSets", JSON.stringify(sets.filter((s) => !s.preset)));
+    } catch (e) {
+      // storage unavailable: sets last for this page session only
+    }
+  }
+
+  function currentSet() {
+    return sets.find((s) => s.id === currentSetId) || sets[0];
+  }
+
+  function describeSet() {
+    try {
+      const ex = parseExamples($("motifs").value);
+      $("setInfo").textContent = ex.length + " examples × length " + ex[0].length + " → window size " + ex[0].length + ".";
+    } catch (e) {
+      $("setInfo").textContent = e.message;
+    }
+  }
+
+  function renderSetPicker() {
+    $("motifSet").innerHTML = sets.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name) + "</option>").join("");
+    $("motifSet").value = currentSetId;
+    $("deleteSet").disabled = !!currentSet().preset;
+    describeSet();
+  }
+
+  function selectSet(id) {
+    currentSetId = id;
+    const s = currentSet();
+    $("motifs").value = s.text;
+    $("setName").value = s.name;
+    $("error").textContent = "";
+    renderSetPicker();
+  }
+
+  function initSets() {
+    loadCustomSets();
+    selectSet(LAB_SET_ID);
+    $("motifSet").addEventListener("change", (e) => selectSet(e.target.value));
+    $("motifs").addEventListener("input", describeSet);
+    $("newSet").addEventListener("click", () => {
+      const s = { id: "s" + Date.now().toString(36), name: $("setName").value.trim() || "New set", text: "" };
+      sets.push(s);
+      persistCustomSets();
+      selectSet(s.id);
+      $("motifs").focus();
+    });
+    $("deleteSet").addEventListener("click", () => {
+      const s = currentSet();
+      if (s.preset) return;
+      sets = sets.filter((x) => x.id !== s.id);
+      persistCustomSets();
+      selectSet(LAB_SET_ID);
+    });
+    $("saveSet").addEventListener("click", () => {
+      const text = $("motifs").value;
+      try {
+        parseExamples(text);
+      } catch (e) {
+        $("error").textContent = e.message;
+        return;
+      }
+      const name = $("setName").value.trim() || "Untitled set";
+      let s = currentSet();
+      if (s.preset) {
+        s = { id: "s" + Date.now().toString(36), name: name === s.name ? name + " (copy)" : name, text };
+        sets.push(s);
+        currentSetId = s.id;
+      } else {
+        s.name = name;
+        s.text = text;
+      }
+      persistCustomSets();
+      renderSetPicker();
+      $("setName").value = s.name;
+      $("error").textContent = "";
+    });
+  }
+
+  function fmtBytes(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  // Reads an uploaded file; .gz files are decompressed in the browser when supported.
+  async function readUpload(f) {
+    if (/\.gz$/i.test(f.name)) {
+      if (!("DecompressionStream" in window)) throw new Error("This browser cannot open .gz files. Unzip the file first.");
+      const stream = f.stream().pipeThrough(new DecompressionStream("gzip"));
+      return await new Response(stream).text();
+    }
+    return await f.text();
+  }
+
+  // Loads a FASTA file that the local server exposes from the repository.
+  async function loadRepoFile(path) {
+    const r = await fetch("api/fasta?path=" + encodeURIComponent(path));
+    if (!r.ok) throw new Error(await r.text());
+    st.fileText = await r.text();
+    st.fileName = path;
+    st.records = [];
+    st.lastText = null;
+    $("clearFile").style.display = "inline-block";
+    run();
+  }
+
+  // Lists repository FASTA files. Only works when the page is served by serve.py.
+  async function initRepoPicker() {
+    try {
+      const r = await fetch("api/list");
+      if (!r.ok) return;
+      const files = await r.json();
+      if (!files.length) return;
+      $("repoFile").innerHTML = '<option value="">— choose a file —</option>' +
+        files.map((f) => '<option value="' + esc(f.path) + '">' + esc(f.path) + " (" + fmtBytes(f.size) + ")</option>").join("");
+      $("repoRow").style.display = "block";
+    } catch (e) {
+      // opened as a plain file: no repository picker, upload and paste still work
+    }
+  }
+
+  function currentSource() {
+    if (st.fileText !== null) return st.fileText;
+    return $("fasta").value.trim() ? $("fasta").value : DEMO_FASTA;
+  }
+
+  function populateRecords(text) {
+    st.records = parseFasta(text);
+    if (st.records.length === 0) throw new Error("No sequence found in the FASTA input.");
+    const sel = $("record");
+    sel.innerHTML = st.records.map((r, i) => '<option value="' + i + '">' + esc(r.name.slice(0, 80)) + " (" + nf(r.seq.length) + " bp)</option>").join("");
+    if (st.recIndex >= st.records.length) st.recIndex = 0;
+    sel.value = String(st.recIndex);
+  }
+
+  function run() {
+    $("error").textContent = "";
+    try {
+      const examples = parseExamples($("motifs").value);
+      const text = currentSource();
+      if (st.records.length === 0 || st.lastText !== text) {
+        populateRecords(text);
+        st.lastText = text;
+        st.recIndex = 0;
+        $("record").value = "0";
+      }
+      const rec = st.records[st.recIndex];
+      st.seq = rec.seq;
+      st.recName = rec.name.length > 40 ? rec.name.slice(0, 40) + "…" : rec.name;
+      const W = examples[0].length;
+      if (st.seq.length < W) throw new Error("The genome is shorter than the motif length (" + W + ").");
+
+      const precision = $("precision").value;
+      st.dec = precision === "exact" ? null : 2;
+      st.out = runPipeline(examples, st.seq, st.dec);
+
+      // y domain over all valid scores
+      let mn = Infinity, mx = -Infinity;
+      for (let i = 0; i < st.out.scores.length; i++) {
+        const v = st.out.scores[i];
+        if (isNaN(v)) continue;
+        if (v < mn) mn = v;
+        if (v > mx) mx = v;
+      }
+      if (!isFinite(mn)) throw new Error("No window could be scored (non-ACGT bases everywhere?).");
+      st.yMin = Math.min(0, Math.floor((mn - 2) / 10) * 10);
+      st.yMax = Math.max(0, Math.ceil((mx + 1) / 10) * 10);
+
+      st.thr = Math.min(st.yMax, Math.max(st.yMin, 0));
+      st.view = [0, st.out.scores.length - 1];
+      st.focus = null;
+      st.hits = topHits(st.out.scores, W, 12);
+      st.hover = null;
+
+      $("output").innerHTML = renderSteps234(st.out, examples, st.dec) + renderStep5Shell();
+      canvas = $("chart");
+      const thr = $("thr");
+      thr.min = st.yMin; thr.max = st.yMax;
+      thr.value = st.thr;
+
+      $("fileStatus").textContent = st.fileText !== null
+        ? "Loaded " + st.fileName + " (" + nf(st.records.length) + " record(s))."
+        : "Using pasted FASTA (" + nf(st.records.length) + " record(s)).";
+      renderHits();
+      refreshAll();
+      $("step5").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      $("error").textContent = e.message;
+      $("output").innerHTML = "";
+      st.out = null;
+    }
+  }
+
+  /* ================= events ================= */
+
+  function setupEvents() {
+    $("runBtn").addEventListener("click", run);
+    $("precision").addEventListener("change", () => { if (st.out) run(); });
+    $("record").addEventListener("change", () => { st.recIndex = Number($("record").value); if (st.out) run(); });
+
+    // file drop
+    const drop = $("drop");
+    const loadFile = (f) => {
+      if (!f) return;
+      readUpload(f).then((text) => {
+        st.fileText = text;
+        st.fileName = f.name;
+        st.records = [];
+        st.lastText = null;
+        $("clearFile").style.display = "inline-block";
+        run();
+      }).catch((err) => { $("error").textContent = err.message; });
+    };
+    const loadChosen = () => {
+      const p = $("repoFile").value;
+      if (!p) { $("error").textContent = "Choose a file from the list first."; return; }
+      $("error").textContent = "";
+      $("fileStatus").textContent = "Loading " + p + " … large files take a moment";
+      loadRepoFile(p).catch((err) => { $("error").textContent = err.message; });
+    };
+    $("loadRepo").addEventListener("click", loadChosen);
+    $("repoFile").addEventListener("change", loadChosen);
+    drop.addEventListener("click", () => $("file").click());
+    $("file").addEventListener("change", (e) => loadFile(e.target.files[0]));
+    ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", (e) => loadFile(e.dataTransfer.files[0]));
+    $("clearFile").addEventListener("click", () => {
+      st.fileText = null; st.fileName = null; st.records = []; st.lastText = null;
+      $("clearFile").style.display = "none";
+      $("file").value = "";
+      $("fileStatus").textContent = "No file loaded. The paste box is used instead.";
+      run();
+    });
+
+    // delegated: zoom from top hits, chart controls
+    $("output").addEventListener("click", (e) => {
+      const btn = e.target.closest && e.target.closest("button.row");
+      if (btn) {
+        const i = Number(btn.getAttribute("data-i"));
+        const W = st.out.W;
+        st.focus = i;
+        setView(i - W * 12, i + W * 12);
+        renderHits();
+        drawChart();
+        $("plotWrap").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if (e.target.id === "resetZoom") {
+        st.view = [0, st.out.scores.length - 1];
+        drawChart();
+      }
+      if (e.target.id === "csvBtn") downloadCsv();
+    });
+
+    $("output").addEventListener("input", (e) => {
+      if (e.target.id !== "thr") return;
+      st.thr = Number(e.target.value);
+      computeStats();
+      updateTiles();
+      drawChart();
+      drawHist();
+    });
+
+    // chart interaction
+    const pointX = (e) => e.clientX - canvas.getBoundingClientRect().left;
+    const indexAt = (x) => {
+      const pw = cw - ML - MR;
+      const [a, b] = st.view;
+      return a + ((x - ML) / pw) * Math.max(1, b - a);
+    };
+
+    $("output").addEventListener("pointerdown", (e) => {
+      if (!st.out || e.target !== canvas) return;
+      const x = pointX(e);
+      if (x < ML || x > cw - MR) return;
+      st.drag = { x0: x, x1: x };
+      canvas.setPointerCapture(e.pointerId);
+      st.focus = null;
+    });
+
+    $("output").addEventListener("pointermove", (e) => {
+      if (!st.out || (!st.drag && e.target !== canvas)) return;
+      const x = pointX(e);
+      if (st.drag) {
+        st.drag.x1 = Math.min(cw - MR, Math.max(ML, x));
+        drawChart();
+        return;
+      }
+      const N = st.out.scores.length;
+      const i = Math.round(indexAt(x));
+      if (x < ML || x > cw - MR || i < 0 || i >= N) { hideTip(); return; }
+      st.hover = i;
+      drawChart();
+      showTip(i, x);
+    });
+
+    $("output").addEventListener("pointerup", (e) => {
+      if (!st.drag) return;
+      const { x0, x1 } = st.drag;
+      st.drag = null;
+      canvas.releasePointerCapture && canvas.releasePointerCapture(e.pointerId);
+      if (Math.abs(x1 - x0) > 6) {
+        const a = indexAt(Math.min(x0, x1));
+        const b = indexAt(Math.max(x0, x1));
+        setView(a, b);
+      }
+      drawChart();
+    });
+
+    $("output").addEventListener("mouseout", (e) => {
+      if (e.target !== canvas || st.drag) return;
+      st.hover = null; hideTip(); if (st.out) drawChart();
+    });
+    $("output").addEventListener("dblclick", (e) => {
+      if (!st.out || e.target !== canvas) return;
+      st.view = [0, st.out.scores.length - 1];
+      st.focus = null;
+      drawChart();
+    });
+
+    $("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      const dark = root.getAttribute("data-theme") === "dark" ||
+        (root.getAttribute("data-theme") !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      root.setAttribute("data-theme", dark ? "light" : "dark");
+      if (st.out) { drawChart(); drawHist(); }
+    });
+
+    let rz = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(rz);
+      rz = setTimeout(() => { if (st.out) { drawChart(); drawHist(); } }, 80);
+    });
+  }
+
+  function showTip(i, x) {
+    const tip = $("tip");
+    const W = st.out.W;
+    const v = st.out.scores[i];
+    tip.innerHTML = "pos " + nf(i + 1) + " &middot; " + esc(st.seq.substr(i, W)) + " &middot; " + fmtVal(v, st.dec);
+    const wrap = $("plotWrap").getBoundingClientRect();
+    const cr = canvas.getBoundingClientRect();
+    const y = MT + ((st.yMax - v) / (st.yMax - st.yMin)) * (ch - MT - MB);
+    const tx = Math.min(cw - 120, Math.max(120, x));
+    tip.style.left = (tx + (cr.left - wrap.left)) + "px";
+    tip.style.top = (y + (cr.top - wrap.top)) + "px";
+    tip.style.display = "block";
+  }
+  function hideTip() { const t = $("tip"); if (t) t.style.display = "none"; }
+
+  function downloadCsv() {
+    if (!st.out) return;
+    const W = st.out.W;
+    const lines = ["position,window,score"];
+    for (let i = 0; i < st.out.scores.length; i++) {
+      const v = st.out.scores[i];
+      lines.push((i + 1) + "," + st.seq.substr(i, W) + "," + (isNaN(v) ? "" : v.toFixed(st.dec === null ? 6 : st.dec)));
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "scores_" + st.recName.replace(/[^\w.-]+/g, "_") + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ================= init ================= */
+
+  $("fasta").value = DEMO_FASTA;
+  initSets();
+  setupEvents();
+  initRepoPicker();
+  run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Motif Gazette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f5efe2;
+    --ink: #1b1a17;
+    --muted: #5b5649;
+    --rule: #1b1a17;
+    --hair: #b9b09a;
+    --accent: #9b1d1d;
+    --good: #1f5c3a;
+    --cell: #ebe3d0;
+    --max: #f2d5c4;
+    --serif-head: "Playfair Display", Georgia, "Times New Roman", serif;
+    --serif-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --mono: "Courier New", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #1d1c19;
+      --ink: #ece5d3;
+      --muted: #a9a290;
+      --rule: #ece5d3;
+      --hair: #4a463c;
+      --accent: #e0826f;
+      --good: #8fd3a8;
+      --cell: #2a2822;
+      --max: #4a2f25;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #1d1c19;
+    --ink: #ece5d3;
+    --muted: #a9a290;
+    --rule: #ece5d3;
+    --hair: #4a463c;
+    --accent: #e0826f;
+    --good: #8fd3a8;
+    --cell: #2a2822;
+    --max: #4a2f25;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif-body);
+    font-size: 17px;
+    line-height: 1.55;
+  }
+  .page { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+
+  /* Masthead */
+  .masthead { text-align: center; border-bottom: 4px double var(--rule); padding-bottom: 10px; }
+  .dateline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    border-bottom: 1px solid var(--rule); padding: 6px 0; font-family: var(--serif-body); }
+  .nameplate { font-family: var(--serif-head); font-weight: 900; font-size: clamp(44px, 9vw, 92px);
+    line-height: 1; margin: 14px 0 6px; letter-spacing: -.01em; }
+  .tagline { font-style: italic; color: var(--muted); margin: 0; }
+
+  /* Sections */
+  section { border-bottom: 1px solid var(--rule); padding: 22px 0; }
+  .kicker { font-family: var(--serif-body); text-transform: uppercase; letter-spacing: .14em;
+    font-size: 12px; color: var(--accent); font-weight: 600; margin: 0 0 4px; }
+  h2 { font-family: var(--serif-head); font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 0 0 10px; }
+  h3 { font-family: var(--serif-head); font-size: 20px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  .deck { font-style: italic; color: var(--muted); font-size: 18px; margin: 0 0 14px; }
+  .lede::first-letter {
+    float: left; font-family: var(--serif-head); font-weight: 900; font-size: 4.1em;
+    line-height: .85; padding: 6px 8px 0 0; color: var(--accent);
+  }
+  .two-col { columns: 2 280px; column-gap: 28px; column-rule: 1px solid var(--hair); }
+  .formula { font-family: var(--mono); background: var(--cell); padding: 8px 12px; border-left: 3px solid var(--accent);
+    overflow-x: auto; font-size: 15px; margin: 10px 0 14px; }
+
+  /* Inputs */
+  label { display: block; font-family: var(--serif-head); font-weight: 700; margin: 12px 0 4px; }
+  textarea, input[type="text"] {
+    width: 100%; font-family: var(--mono); font-size: 15px; color: var(--ink);
+    background: transparent; border: 1px solid var(--ink); padding: 8px 10px; resize: vertical;
+  }
+  textarea { min-height: 150px; }
+  button {
+    font-family: var(--serif-head); font-weight: 700; font-size: 16px; background: var(--ink); color: var(--paper);
+    border: 0; padding: 10px 18px; cursor: pointer; margin-top: 12px;
+  }
+  button:hover { background: var(--accent); }
+  .error { color: var(--accent); font-weight: 600; margin-top: 10px; min-height: 1.2em; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 14px; min-width: 520px; }
+  th, td { border: 1px solid var(--hair); padding: 6px 8px; text-align: right; white-space: nowrap; }
+  th { background: var(--cell); font-family: var(--serif-head); font-weight: 700; text-align: center; }
+  td.base, th.base { text-align: left; font-family: var(--serif-head); font-weight: 700; }
+  tr.total td { border-top: 2px solid var(--ink); font-weight: 700; }
+  td.neg20 { color: var(--accent); font-weight: 700; }
+  caption { caption-side: bottom; text-align: left; font-family: var(--serif-body); font-style: italic;
+    color: var(--muted); font-size: 14px; padding-top: 6px; }
+  tr.best td { background: var(--max); font-weight: 700; }
+  td.win { text-align: left; letter-spacing: .12em; }
+  table.sum-table { min-width: 0; }
+  table.sum-table td.expr { text-align: left; white-space: normal; word-break: break-word; font-size: 13px; }
+
+  /* Windows detail */
+  details { border-bottom: 1px dotted var(--hair); }
+  details summary { cursor: pointer; padding: 6px 0; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "\25B8  "; color: var(--accent); }
+  details[open] summary::before { content: "\25BE  "; }
+  .detail-table { margin: 6px 0 14px 18px; min-width: 0; font-size: 13px; }
+  .detail-table th, .detail-table td { padding: 4px 6px; }
+
+  .headline-box { border: 3px double var(--rule); padding: 16px 18px; margin: 16px 0; text-align: center; }
+  .headline-box .big { font-family: var(--serif-head); font-weight: 900; font-size: clamp(22px, 4vw, 34px); line-height: 1.2; }
+  .headline-box .sub { color: var(--muted); font-style: italic; margin-top: 6px; }
+  .good { color: var(--good); font-weight: 700; }
+  .note { font-size: 14px; color: var(--muted); }
+  .theme-btn { float: right; background: transparent; color: var(--ink); border: 1px solid var(--ink); font-size: 13px; padding: 4px 10px; margin: 0; }
+  .theme-btn:hover { background: var(--ink); color: var(--paper); }
+
+  .chart-wrap { position: relative; margin: 14px 0 6px; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; font-family: var(--mono); }
+  .chart-wrap .axis-label { font-family: var(--serif-body); font-size: 13px; fill: var(--muted); }
+  .chart-wrap .tick { font-size: 12px; fill: var(--muted); }
+  .chart-wrap .bar { fill: var(--muted); }
+  .chart-wrap .bar.best { fill: var(--accent); }
+  .chart-wrap .bar.dim { opacity: .55; }
+  .chart-wrap .hit { fill: transparent; cursor: crosshair; }
+  .chart-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper);
+    font-size: 13px; padding: 6px 9px; display: none; white-space: nowrap; transform: translate(-50%, -110%); }
+  .chart-caption { font-size: 14px; color: var(--muted); font-style: italic; margin: 4px 0 12px; }
+
+  footer { margin-top: 28px; font-size: 13px; color: var(--muted); text-align: center; border-top: 4px double var(--rule); padding-top: 10px; }
+
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    .two-col { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="dateline">
+      <span>Vol. IX &middot; Lab 9</span>
+      <span>Motif Likelihood Edition</span>
+      <span>Price: one sequence analysis</span>
+    </div>
+    <div class="nameplate">The Motif Gazette</div>
+    <p class="tagline">All the bases fit to score &mdash; step by step</p>
+  </header>
+
+  <!-- STEP 1 -->
+  <section id="step1">
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle theme">Dark / Light</button>
+    <p class="kicker">Step 1 &middot; The Input</p>
+    <h2>Seven sequences go to press</h2>
+    <p class="deck">Predefined motif instances and the sequence to analyze. Everything below is calculated from these.</p>
+
+    <div class="two-col">
+      <div>
+        <label for="motifs">Motif sequences (one per line, all the same length)</label>
+        <textarea id="motifs" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <label for="target">Sequence to analyze (S)</label>
+        <textarea id="target" spellcheck="false" style="min-height:90px"></textarea>
+        <label for="win">Sliding window size</label>
+        <input type="text" id="win" readonly>
+        <p class="note">The window size equals the motif length.</p>
+      </div>
+    </div>
+    <button id="runBtn" type="button">Run the analysis</button>
+    <div class="error" id="error" role="alert"></div>
+  </section>
+
+  <div id="output"></div>
+
+  <footer>The Motif Gazette &middot; log-likelihood scoring with a background of 0.25 per base &middot; ln(0) printed as &minus;20</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const BASES = ["A", "C", "G", "T"];
+  const BACKGROUND = 0.25;
+  const NEG_INF = -20;
+
+  const DEFAULT_MOTIFS = [
+    "ATTCCGAAGTG",
+    "TACGCAATCGA",
+    "CGTGCTTACAG",
+    "GTAATCTGAGC",
+    "TGATCAGGCTA",
+    "GACCTAAGGAT",
+    "TCGATATGCCG"
+  ];
+  const DEFAULT_TARGET = "agtcaatggctaagctaagccatta";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Cut (truncate) to 2 decimals, never round up. Negative values are cut toward zero.
+  const trunc2 = (x) => Math.sign(x) * Math.floor(Math.abs(x) * 100 + 1e-9) / 100;
+  const fmt2 = (x) => (x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
+
+  /* ---------- calculations ---------- */
+
+  function parseMotifs(text) {
+    const lines = text.split(/\r?\n/).map((l) => l.trim().toUpperCase()).filter((l) => l.length > 0);
+    if (lines.length === 0) throw new Error("Enter at least one motif sequence.");
+    const len = lines[0].length;
+    for (const l of lines) {
+      if (!/^[ACGT]+$/.test(l)) throw new Error("Motifs may contain only A, C, G, T: “" + l + "”");
+      if (l.length !== len) throw new Error("All motifs must have the same length (" + len + ").");
+    }
+    return lines;
+  }
+
+  function parseTarget(text) {
+    const s = text.trim().toUpperCase();
+    if (!/^[ACGT]+$/.test(s)) throw new Error("The sequence to analyze may contain only A, C, G, T.");
+    return s;
+  }
+
+  // Step 2: count matrix — counts[base][pos]
+  function countMatrix(motifs, L) {
+    const counts = {};
+    BASES.forEach((b) => (counts[b] = new Array(L).fill(0)));
+    motifs.forEach((m) => {
+      for (let p = 0; p < L; p++) counts[m[p]][p]++;
+    });
+    return counts;
+  }
+
+  // Step 3: frequency matrix — freq = count / N
+  function freqMatrix(counts, N, L) {
+    const f = {};
+    BASES.forEach((b) => (f[b] = counts[b].map((c) => trunc2(c / N))));
+    return f;
+  }
+
+  // Step 4: likelihood table — ln(freq / 0.25), ln(0) -> -20
+  function likelihoodTable(freq, L) {
+    const lk = {};
+    BASES.forEach((b) => {
+      lk[b] = [];
+      for (let p = 0; p < L; p++) {
+        const f = freq[b][p];
+        lk[b].push(f > 0 ? trunc2(Math.log(f / BACKGROUND)) : NEG_INF);
+      }
+    });
+    return lk;
+  }
+
+  // Step 5: sliding windows — score = sum of likelihood values along the window
+  function windows(lk, seq, W) {
+    const out = [];
+    for (let start = 0; start + W <= seq.length; start++) {
+      const letters = seq.substr(start, W);
+      const parts = [];
+      let total = 0;
+      for (let p = 0; p < W; p++) {
+        const b = letters[p];
+        const v = lk[b][p];
+        parts.push({ pos: p + 1, base: b, value: v });
+        total += v;
+      }
+      out.push({ start: start + 1, letters, parts, total });
+    }
+    return out;
+  }
+
+  /* ---------- rendering ---------- */
+
+  // Bar chart of all window scores: one axis, zero baseline, bars hang down from 0 when negative.
+  function windowChart(wins, bestIdx) {
+    const VW = 900, VH = 360;
+    const m = { l: 56, r: 12, t: 18, b: 44 };
+    const pw = VW - m.l - m.r, ph = VH - m.t - m.b;
+    const vals = wins.map((w) => w.total);
+    const lo = Math.min(...vals), hi = Math.max(0, ...vals);
+    const yMin = Math.floor((lo - 2) / 20) * 20;
+    const yMax = Math.max(0, Math.ceil((hi + 1) / 10) * 10);
+    const y = (v) => m.t + ((yMax - v) / (yMax - yMin)) * ph;
+    const band = pw / wins.length;
+    const barW = band - 2; // 2px surface gap between neighbouring bars
+    const zeroY = y(0);
+
+    let s = '<svg viewBox="0 0 ' + VW + " " + VH + '" role="img" aria-label="Bar chart of window scores">';
+    // grid + y ticks
+    for (let v = yMin; v <= yMax; v += 20) {
+      const yy = y(v);
+      s += '<line x1="' + m.l + '" x2="' + (VW - m.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--hair)" stroke-width="1"' + (v === 0 ? ' stroke="var(--ink)" stroke-width="1.5"' : "") + "/>";
+      s += '<text class="tick" x="' + (m.l - 8) + '" y="' + (yy + 4) + '" text-anchor="end">' + (v < 0 ? "−" + Math.abs(v) : v) + "</text>";
+    }
+    // bars + hit targets
+    wins.forEach((w, i) => {
+      const x = m.l + i * band + 1;
+      const top = Math.min(y(w.total), zeroY);
+      const h = Math.max(1, Math.abs(y(w.total) - zeroY));
+      const cls = i === bestIdx ? "bar best" : "bar";
+      s += '<rect class="' + cls + '" x="' + x + '" y="' + top + '" width="' + barW + '" height="' + h + '" rx="3"/>';
+      const tip = "Window " + w.start + " · " + w.letters.toUpperCase() + " · score " + fmt2(w.total);
+      s += '<rect class="hit" data-tip="' + esc(tip) + '" x="' + (m.l + i * band) + '" y="' + m.t + '" width="' + band + '" height="' + ph + '"/>';
+      s += '<text class="tick" x="' + (m.l + i * band + band / 2) + '" y="' + (VH - m.b + 16) + '" text-anchor="middle">' + w.start + "</text>";
+    });
+    // direct label on the best bar only
+    const bb = wins[bestIdx];
+    const bx = m.l + bestIdx * band + band / 2;
+    const by = bb.total >= 0 ? y(bb.total) - 6 : y(bb.total) + 14;
+    s += '<text x="' + bx + '" y="' + by + '" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)" font-family="var(--mono)">' + fmt2(bb.total) + "</text>";
+    // axis titles
+    s += '<text class="axis-label" x="' + (m.l + pw / 2) + '" y="' + (VH - 6) + '" text-anchor="middle">Window start position</text>';
+    s += '<text class="axis-label" transform="translate(14,' + (m.t + ph / 2) + ') rotate(-90)" text-anchor="middle">Score</text>';
+    s += "</svg>";
+
+    return '<div class="chart-wrap" id="windowChart" data-n="' + wins.length + '">' + s + '<div class="chart-tip" id="chartTip"></div></div>';
+  }
+
+  function matrixTable(title, caption, L, rowFn, cellClass, extraRows) {
+    let h = '<div class="table-wrap"><table><caption>' + esc(caption) + "</caption><thead><tr><th class=\"base\">Base</th>";
+    for (let p = 1; p <= L; p++) h += "<th>" + p + "</th>";
+    h += "</tr></thead><tbody>";
+    BASES.forEach((b) => {
+      h += '<tr><td class="base">' + b + "</td>";
+      for (let p = 0; p < L; p++) {
+        const r = rowFn(b, p);
+        h += '<td class="' + (cellClass ? cellClass(b, p) : "") + '">' + r + "</td>";
+      }
+      h += "</tr>";
+    });
+    if (extraRows) h += extraRows(L);
+    h += "</tbody></table></div>";
+    return h;
+  }
+
+  function render(motifs, target) {
+    const N = motifs.length;
+    const L = motifs[0].length;
+    const W = L;
+    const counts = countMatrix(motifs, L);
+    const freq = freqMatrix(counts, N, L);
+    const lk = likelihoodTable(freq, L);
+    const wins = windows(lk, target, W);
+
+    $("win").value = W;
+
+    let html = "";
+
+    // Step 2
+    html += '<section id="step2"><p class="kicker">Step 2 &middot; The Count Matrix</p>';
+    html += "<h2>Counting every base, column by column</h2>";
+    html += '<p class="deck">For each position, count how many of the ' + N + " motifs carry each base.</p>";
+    html += matrixTable(
+      "counts",
+      "Count matrix: n(base, position) over " + N + " sequences",
+      L,
+      (b, p) => counts[b][p],
+      null,
+      (LL) => {
+        let r = '<tr class="total"><td class="base">Sum</td>';
+        for (let p = 0; p < LL; p++) {
+          const s = BASES.reduce((a, b) => a + counts[b][p], 0);
+          r += "<td>" + s + (s === N ? "" : ' <span class="note">&ne; ' + N + "</span>") + "</td>";
+        }
+        return r + "</tr>";
+      }
+    );
+    html += '<p class="note">Check: every column sums to N = ' + N + ".</p></section>";
+
+    // Step 3
+    html += '<section id="step3"><p class="kicker">Step 3 &middot; The Frequency Matrix</p>';
+    html += "<h2>From counts to shares</h2>";
+    html += '<div class="formula">f(base, position) = n(base, position) / N = n / ' + N + "</div>";
+    html += matrixTable(
+      "freq",
+      "Frequency matrix (f = n / " + N + ")",
+      L,
+      (b, p) => freq[b][p].toFixed(2),
+      null,
+      (LL) => {
+        let r = '<tr class="total"><td class="base">Sum</td>';
+        for (let p = 0; p < LL; p++) {
+          const s = BASES.reduce((a, b) => a + freq[b][p], 0);
+          r += "<td>" + s.toFixed(2) + "</td>";
+        }
+        return r + "</tr>";
+      }
+    );
+    html += '<p class="note">Values are cut to 2 decimals, not rounded, so a column may sum to slightly less than 1.</p></section>';
+
+    // Step 4
+    html += '<section id="step4"><p class="kicker">Step 4 &middot; The Likelihood Table</p>';
+    html += "<h2>The log-odds against chance</h2>";
+    html += '<p class="deck">Chance means a background probability of 0.25 for each base.</p>';
+    html += '<div class="formula">L(base, position) = ln( f(base, position) / 0.25 ) &nbsp;&nbsp; with ln(0) := &minus;20</div>';
+    html += matrixTable(
+      "lk",
+      "Likelihood table, ln(f / 0.25); cells with f = 0 are set to −20",
+      L,
+      (b, p) => {
+        const v = lk[b][p];
+        return v === NEG_INF ? "−20.00" : fmt2(v);
+      },
+      (b, p) => (lk[b][p] === NEG_INF ? "neg20" : ""),
+      null
+    );
+    html += '<p class="note">Values are cut to 2 decimals, not rounded. Highlighted red: zero frequencies, where ln(0) is replaced by &minus;20.</p></section>';
+
+    // Step 5
+    html += '<section id="step5"><p class="kicker">Step 5 &middot; The Sliding Windows</p>';
+    html += "<h2>Scoring every window of " + W + " bases</h2>";
+    html += '<p class="deck">Window size W = ' + W + ", so S has " + wins.length + " windows. Each window score is the sum of the likelihood values of its bases, one per position. Open a window to see its terms.</p>";
+
+    let bestIdx = 0;
+    wins.forEach((w, i) => { if (w.total > wins[bestIdx].total) bestIdx = i; });
+    const best = wins[bestIdx];
+
+    html += '<div class="headline-box"><div class="big">Best window: position ' + best.start + " &middot; " + esc(best.letters.toUpperCase()) + "</div>";
+    html += '<div class="sub">Score ' + fmt2(best.total) + " &mdash; the highest log-likelihood of the " + wins.length + " windows.</div></div>";
+
+    html += '<h3>All window scores</h3>';
+    html += windowChart(wins, bestIdx);
+    html += '<p class="chart-caption">One bar per window, placed at its start position. Bars below the zero line are negative scores. Hover a column for its window and score.</p>';
+
+    html += '<div class="table-wrap"><table class="sum-table"><thead><tr><th>Start</th><th class="base">Window</th><th class="base">Explicit sum of L(base, pos)</th><th>Score</th></tr></thead><tbody>';
+    wins.forEach((w, i) => {
+      const explicit = w.parts.map((t) => (t.value === NEG_INF ? "−20" : fmt2(t.value))).join(" + ").replace(/\+ −/g, "− ");
+      html += '<tr class="' + (i === bestIdx ? "best" : "") + '"><td>' + w.start + '</td><td class="win">' + esc(w.letters.toUpperCase()) + '</td><td class="expr">' + esc(explicit) + "</td><td>" + fmt2(w.total) + "</td></tr>";
+    });
+    html += "</tbody></table></div>";
+
+    html += '<h3>Step-by-step terms for each window</h3>';
+    wins.forEach((w) => {
+      const terms = w.parts.map((t) => (t.value === NEG_INF ? "−20" : fmt2(t.value)));
+      html += "<details><summary>Window " + w.start + " &middot; " + esc(w.letters.toUpperCase()) + " &middot; score " + fmt2(w.total) + "</summary>";
+      html += '<div class="table-wrap"><table class="detail-table"><thead><tr><th>Pos</th><th>Base</th><th>L(base, pos)</th></tr></thead><tbody>';
+      w.parts.forEach((t, i) => {
+        html += "<tr><td>" + t.pos + "</td><td>" + t.base + "</td><td>" + terms[i] + "</td></tr>";
+      });
+      html += '<tr class="total"><td colspan="2">Sum</td><td>' + fmt2(w.total) + "</td></tr>";
+      html += "</tbody></table></div>";
+      html += '<p class="note">' + terms.join(" + ").replace(/\+ −/g, "− ") + " = " + fmt2(w.total) + "</p>";
+      html += "</details>";
+    });
+    html += "</section>";
+
+    $("output").innerHTML = html;
+  }
+
+  function run() {
+    $("error").textContent = "";
+    try {
+      const motifs = parseMotifs($("motifs").value);
+      const target = parseTarget($("target").value);
+      const L = motifs[0].length;
+      if (target.length < L) throw new Error("The sequence to analyze must be at least " + L + " bases long.");
+      render(motifs, target);
+    } catch (e) {
+      $("error").textContent = e.message;
+      $("output").innerHTML = "";
+    }
+  }
+
+  /* ---------- init ---------- */
+
+  $("motifs").value = DEFAULT_MOTIFS.join("\n");
+  $("target").value = DEFAULT_TARGET;
+  $("runBtn").addEventListener("click", run);
+
+  // Hover tooltip for chart columns (event delegation; survives re-render).
+  $("output").addEventListener("mouseover", (e) => {
+    const hit = e.target.closest && e.target.closest(".chart-wrap .hit");
+    const wrap = document.getElementById("windowChart");
+    const tip = document.getElementById("chartTip");
+    if (!hit || !wrap || !tip) return;
+    const wrapBox = wrap.getBoundingClientRect();
+    const box = hit.getBoundingClientRect();
+    tip.textContent = hit.getAttribute("data-tip");
+    tip.style.left = (box.left + box.width / 2 - wrapBox.left) + "px";
+    tip.style.top = (box.top - wrapBox.top) + "px";
+    tip.style.display = "block";
+  });
+  $("output").addEventListener("mouseout", (e) => {
+    const hit = e.target.closest && e.target.closest(".chart-wrap .hit");
+    if (hit) document.getElementById("chartTip").style.display = "none";
+  });
+
+  $("themeBtn").addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.getAttribute("data-theme") === "dark" ||
+      (root.getAttribute("data-theme") !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+  });
+
+  run();
+})();
+</script>
+</body>
+</html>

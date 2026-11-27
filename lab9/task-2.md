@@ -1,0 +1,3 @@
+We need to create a scanner that will take a fasta file and a set of examples and follow the steps from @task.md. scan entire genome, and each score will participate in making a line on the chart, to show the seq
+
+create a new folder withing this one that has both the file with the function themselves and the webpage for interactive experience. make it highly visual and interactive. newspapers style
