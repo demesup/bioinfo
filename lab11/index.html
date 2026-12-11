@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Markov Ledger — Complete Lab 11</title>
+  <style>
+    :root {
+      --paper: #f5efe2;
+      --ink: #1b1a17;
+      --muted: #5b5649;
+      --rule: #1b1a17;
+      --hair: #b9b09a;
+      --accent: #9b1d1d;
+      --good: #1f5c3a;
+      --cell: #ebe3d0;
+      --max: #f2d5c4;
+      --serif-head: "Playfair Display", Georgia, "Times New Roman", serif;
+      --serif-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --mono: "Courier New", Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --paper: #1d1c19;
+        --ink: #ece5d3;
+        --muted: #a9a290;
+        --rule: #ece5d3;
+        --hair: #4a463c;
+        --accent: #e0826f;
+        --good: #8fd3a8;
+        --cell: #2a2822;
+        --max: #4a2f25;
+      }
+    }
+    :root[data-theme="dark"] {
+      --paper: #1d1c19;
+      --ink: #ece5d3;
+      --muted: #a9a290;
+      --rule: #ece5d3;
+      --hair: #4a463c;
+      --accent: #e0826f;
+      --good: #8fd3a8;
+      --cell: #2a2822;
+      --max: #4a2f25;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--serif-body);
+      font-size: 17px;
+      line-height: 1.55;
+    }
+    .page { max-width: 1120px; margin: 0 auto; padding: 24px 16px 84px; }
+    .masthead { text-align: center; border-bottom: 4px double var(--rule); padding-bottom: 10px; }
+    .dateline {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+      border-bottom: 1px solid var(--rule); padding: 6px 0;
+    }
+    .nameplate {
+      font-family: var(--serif-head); font-weight: 900; font-size: clamp(38px, 8vw, 80px);
+      line-height: 1; margin: 14px 0 6px;
+    }
+    .tagline { font-style: italic; color: var(--muted); margin: 0; }
+    section { border-bottom: 1px solid var(--rule); padding: 24px 0; }
+    .kicker {
+      text-transform: uppercase; letter-spacing: .14em; font-size: 12px;
+      color: var(--accent); font-weight: 600; margin: 0 0 4px;
+    }
+    h2 { font-family: var(--serif-head); font-size: clamp(24px, 4vw, 34px); line-height: 1.15; margin: 0 0 10px; }
+    h3 { font-family: var(--serif-head); font-size: 19px; margin: 14px 0 8px; }
+    .formula {
+      font-family: var(--mono); background: var(--cell); padding: 8px 12px;
+      border-left: 3px solid var(--accent); overflow-x: auto; font-size: 14px; margin: 10px 0 14px;
+    }
+    label { display: block; font-family: var(--serif-head); font-weight: 700; margin: 12px 0 4px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; font-family: var(--mono); font-size: 15px; color: var(--ink);
+      background: transparent; border: 1px solid var(--ink); padding: 8px 10px;
+    }
+    .steps-grid {
+      display: grid; grid-template-columns: 2fr 1fr; gap: 12px; align-items: end;
+    }
+    @media (max-width: 560px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+    .mode-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      background: var(--cell); border: 1px solid var(--hair); padding: 8px 12px; margin: 10px 0;
+    }
+    .mode-pill {
+      font-family: var(--mono); font-size: 12px; padding: 2px 8px;
+      border: 1px solid var(--accent); color: var(--accent); font-weight: 700;
+    }
+    .matrix-input {
+      width: 100%; min-width: 54px; text-align: right; padding: 4px 6px; font-size: 14px;
+      border: 1px solid var(--hair); background: var(--paper); color: var(--ink); font-family: var(--mono);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .matrix-input:focus { outline: none; border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+    button {
+      font-family: var(--serif-head); font-weight: 700; font-size: 14px;
+      background: var(--ink); color: var(--paper); border: 1px solid var(--ink); padding: 9px 16px; cursor: pointer;
+    }
+    button:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.secondary { background: transparent; color: var(--ink); }
+    button.secondary:hover { background: var(--ink); color: var(--paper); }
+    button.active-mode { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.sm { padding: 4px 9px; font-size: 12px; margin: 0; }
+    .theme-btn {
+      background: transparent; color: var(--ink);
+      border: 1px solid var(--ink); font-size: 12px; padding: 3px 9px; margin: 0;
+    }
+    .theme-btn:hover { background: var(--ink); color: var(--paper); }
+    .error { color: var(--accent); font-weight: 600; margin-top: 8px; font-size: 15px; }
+    .table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+    table { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 14px; }
+    th, td {
+      border: 1px solid var(--hair); padding: 6px 8px; text-align: right;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    th { background: var(--cell); font-family: var(--serif-head); text-align: center; }
+    td.base, th.base { text-align: left; font-family: var(--serif-head); font-weight: 700; }
+    td[data-f] { cursor: pointer; }
+    td.hi, tr.hi td, td.hi .matrix-input { background: var(--max) !important; font-weight: 700; }
+    td.row-hi, td.row-hi .matrix-input { background: var(--cell) !important; }
+    .pos { color: var(--good); font-weight: 700; }
+    .neg { color: var(--accent); font-weight: 700; }
+    .diagram-card { border: 1px solid var(--hair); background: var(--cell); padding: 12px; }
+    .diagram-card svg { width: 100%; height: auto; display: block; user-select: none; }
+    .plot-controls {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px;
+      background: var(--paper); border: 1px solid var(--hair); padding: 8px 10px; margin-bottom: 10px;
+      font-family: var(--mono); font-size: 12px; align-items: center;
+    }
+    .range-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: var(--paper); border: 1px solid var(--hair); padding: 7px 10px; margin-bottom: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    .range-bar input[type="number"] {
+      width: 66px; padding: 3px 6px; font-size: 12px;
+    }
+    .slider-box { display: flex; flex-direction: column; gap: 3px; }
+    .slider-box span { display: flex; justify-content: space-between; color: var(--muted); }
+    input[type="range"] {
+      width: 100%; accent-color: var(--accent); cursor: pointer; margin: 0; height: 18px;
+    }
+    .machine-card { border: 1px solid var(--hair); padding: 12px; background: var(--cell); }
+    .machine-card h4 { font-family: var(--serif-head); margin: 0 0 6px; font-size: 17px; }
+    .badge {
+      display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 700;
+      padding: 2px 7px; border: 1px solid currentColor; margin-top: 6px;
+    }
+    .inspector {
+      font-family: var(--mono); font-size: 13px; padding: 6px 10px; margin-top: 8px;
+      border-left: 3px solid var(--accent); background: var(--paper); min-height: 31px;
+    }
+    .headline-box { border: 3px double var(--rule); padding: 12px 16px; margin: 14px 0; text-align: center; }
+    .headline-box .big { font-family: var(--serif-head); font-weight: 900; font-size: clamp(18px, 3.5vw, 26px); }
+    .note { font-size: 14px; color: var(--muted); }
+    .pairs-strip {
+      display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+      font-family: var(--mono); font-size: 13px; background: var(--cell);
+      padding: 8px 10px; border: 1px solid var(--hair); margin: 8px 0;
+    }
+    .pair-chip {
+      padding: 2px 6px; border: 1px solid var(--hair); background: var(--paper);
+      cursor: pointer; transition: all 0.12s ease;
+    }
+    .pair-chip:hover, .pair-chip.hi {
+      background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700;
+    }
+    .board-eq-list {
+      font-family: var(--mono); font-size: 13.5px; background: var(--cell);
+      border: 1px solid var(--hair); padding: 10px 12px; margin: 10px 0 14px;
+      line-height: 1.7; overflow-x: auto;
+    }
+    .board-eq-row { padding: 2px 4px; border-radius: 2px; transition: background 0.15s ease; }
+    .board-eq-row.hi { background: var(--max); font-weight: 700; }
+
+    /* Source Provenance Map & Floating Bar */
+    body.source-map-on [data-src] {
+      outline: 2px dashed var(--accent);
+      outline-offset: 2px;
+      cursor: help;
+    }
+    .source-dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: var(--cell); border-top: 2px solid var(--rule);
+      padding: 8px 16px; font-family: var(--mono); font-size: 12.5px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .source-dock-text { flex: 1 1 420px; }
+    .source-tag {
+      display: inline-block; background: var(--accent); color: #fff;
+      font-weight: 700; padding: 1px 6px; margin-right: 6px; font-size: 11px;
+    }
+
+    /* SVG Interactive Transitions */
+    svg .edge-group { cursor: pointer; transition: opacity 0.16s ease; }
+    svg .node-group { cursor: pointer; transition: opacity 0.16s ease; }
+    svg .edge-path { transition: stroke 0.16s ease, stroke-width 0.16s ease; }
+    svg .node-circle { transition: fill 0.16s ease, stroke 0.16s ease, r 0.2s ease; }
+    svg.has-hover .edge-group { opacity: 0.14; }
+    svg.has-hover .edge-group.active { opacity: 1; }
+    svg.has-hover .edge-group.active .edge-path { stroke: var(--accent); }
+    svg.has-hover .node-group { opacity: 0.35; }
+    svg.has-hover .node-group.active { opacity: 1; }
+    svg.has-hover .node-group.active .node-circle { fill: var(--max); stroke: var(--accent); stroke-width: 3; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead" data-src="masthead">
+      <div class="dateline">
+        <span>Bioinformatics Lab 11 · Prof. Paul Gagniuc</span>
+        <span>11.12.2026 · Complete Board Edition</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="theme-btn" id="sourceMapBtn">Source Map: Off</button>
+          <button type="button" class="theme-btn" id="themeBtn">Toggle Ink / Paper</button>
+        </div>
+      </div>
+      <h1 class="nameplate">The Markov Ledger</h1>
+      <p class="tagline">Adaptive 1-to-n State Diagrams, Fractions &amp; Decimals, Step Equations &amp; Trajectory Plots</p>
+    </header>
+
+    <!-- PART 1 -->
+    <section>
+      <p class="kicker">Part 1 · Sequence Transitions &amp; n-State Explorer</p>
+      <h2 id="part1Title" data-src="p1_seq">4 × 4 Count &amp; Transition Probability Matrices</h2>
+      <div class="formula" id="part1Formula" data-src="p1_formula">
+        P<sub>i,j</sub> = N<sub>i,j</sub> / Σ<sub>k=1..4</sub> N<sub>i,k</sub> &nbsp;|&nbsp; DNA Mode: 10–15 letters (A, T, G, C)
+      </div>
+
+      <div class="mode-bar" data-src="p1_modes">
+        <button type="button" id="modeDnaBtn" class="active-mode">DNA Mode (A, T, G, C)</button>
+        <button type="button" id="modeExplorerBtn" class="secondary">Explorer Mode (n Distinct Letters)</button>
+        <span class="mode-pill" id="modeBadge">FIXED 4×4 (A,T,G,C)</span>
+        <span class="note" id="modeDesc">Strictly 10–15 bases from A, T, G, C.</span>
+      </div>
+
+      <label for="dnaSeq" id="seqLabel">DNA Sequence (10–15 letters)</label>
+      <input type="text" id="dnaSeq" value="ATTCGAATCCATTAG" data-src="p1_seq" />
+
+      <div class="btn-row">
+        <button type="button" id="btnCalcDna">Compute Matrices</button>
+        <button type="button" class="secondary" id="btnRandDna">Random Sequence</button>
+        <button type="button" class="secondary" id="btnBoardDna" data-src="p1_seq">Left Board (ATTCGAATCCATTAG)</button>
+        <button type="button" class="secondary" id="btnRightBoardDna" data-src="p1_right">Right Board (ATCTATGG...)</button>
+        <span class="note" id="dnaLenInfo"></span>
+      </div>
+      <div class="error" id="dnaErr"></div>
+      <div class="pairs-strip" id="dnaPairs" data-src="p1_seq"></div>
+
+      <div class="grid-2">
+        <div>
+          <h3 id="countHeading" data-src="p1_count">Count Matrix (Order: A, T, G, C)</h3>
+          <div class="table-wrap" data-src="p1_count"><table id="tblDnaCount"></table></div>
+
+          <h3 id="probFracHeading" data-src="p1_frac">Transition Probability Matrix (Fractions N<sub>i,j</sub> / Σ N<sub>i,k</sub>)</h3>
+          <div class="table-wrap" data-src="p1_frac"><table id="tblDnaProbFrac"></table></div>
+
+          <h3 id="probDecHeading" data-src="p1_dec">Transition Probability Matrix (Decimals)</h3>
+          <div class="table-wrap" data-src="p1_dec"><table id="tblDnaProbDec"></table></div>
+        </div>
+        <div class="diagram-card" data-src="p1_diag">
+          <h3 id="diagHeading">n-State Diagram</h3>
+          <svg id="svgDna" viewBox="0 0 380 280"></svg>
+          <div class="inspector" id="infoDna">Hover an arrow, node, pair, or table cell to inspect...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART 2 -->
+    <section data-src="p2_stoch">
+      <p class="kicker">Part 2 · Stochasticity Check</p>
+      <h2>Is It a Stochastic Machine? (2-State Examples)</h2>
+      <div class="formula">0 ≤ P(i → j) ≤ 1 &nbsp;and&nbsp; Σ<sub>j</sub> P(i → j) = 1 for every row i (plus probabilistic choice)</div>
+      <div class="grid-4" id="part2Grid"></div>
+    </section>
+
+    <!-- PART 3 -->
+    <section data-src="p3_three">
+      <p class="kicker">Part 3 · 3-State Automaton</p>
+      <h2>Stochastic Machine with 3 States (A, B, C)</h2>
+      <div class="grid-2">
+        <div>
+          <p class="note">Type directly in cells (live-updates diagram) or load presets:</p>
+          <div class="table-wrap"><table id="tbl3State"></table></div>
+          <div class="btn-row">
+            <button type="button" class="secondary" id="btnBoard3">Board Example</button>
+            <button type="button" class="secondary" id="btnExact3">Exact Thirds (0.33/0.33/0.34)</button>
+          </div>
+          <div id="status3" style="margin-top:8px;"></div>
+        </div>
+        <div class="diagram-card">
+          <h3>3-State Diagram</h3>
+          <svg id="svg3State" viewBox="0 0 380 260"></svg>
+          <div class="inspector" id="info3">Hover an arrow, node, or matrix cell to inspect...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART 4 & 5 -->
+    <section>
+      <p class="kicker">Parts 4 &amp; 5 · n-State Machine, Step Equations &amp; Trajectory Plot</p>
+      <h2 id="part45Title" data-src="p45_chain">4-State Automaton &amp; Evolution After <em>n</em> Steps</h2>
+      <div class="formula" data-src="p45_eqs">π<sub>n+1</sub> = π<sub>n</sub> · P &nbsp;⇒&nbsp; π<sub>n</sub> = π<sub>0</sub> · P<sup>n</sup> &nbsp;|&nbsp; P<sub>i,j</sub> = N<sub>i,j</sub> / Σ<sub>k</sub> N<sub>i,k</sub></div>
+
+      <div class="grid-2">
+        <div data-src="p45_mat">
+          <h3 id="mat4Heading">Transition Matrix P (4 × 4)</h3>
+          <p class="note" id="mat4Note">Requirement: Every row sums to 1, and at least one state has ≥ 3 outgoing arrows (P &gt; 0).</p>
+          <div class="table-wrap"><table id="tbl4State"></table></div>
+          <div class="btn-row">
+            <button type="button" class="secondary" id="btnBoard4">Board 4-State Matrix</button>
+            <button type="button" class="secondary" id="btnRand4">Random Valid 4-State</button>
+            <button type="button" class="secondary" id="btnImportExplorer">Load Part 1 n-State Matrix</button>
+            <button type="button" id="btnWalk4">Simulate 1 Random Walk</button>
+          </div>
+          <div id="status4" style="margin-top:8px;"></div>
+        </div>
+        <div class="diagram-card" data-src="p45_diag">
+          <h3 id="diag4Heading">State Diagram</h3>
+          <svg id="svg4State" viewBox="0 0 380 280"></svg>
+          <div class="inspector" id="info4">Hover arrows, cells, or rows in the step table below...</div>
+        </div>
+      </div>
+
+      <h3>Markov Chain Simulation (π<sub>n</sub>)</h3>
+      <div class="grid-2">
+        <div>
+          <label for="initState">Initial State Vector π<sub>0</sub></label>
+          <select id="initState" data-src="p45_eqs"></select>
+        </div>
+        <div class="steps-grid" data-src="ui_steps">
+          <div>
+            <label for="stepsN">Number of Steps (n)</label>
+            <input type="number" id="stepsN" min="1" max="500" value="40" />
+          </div>
+          <div>
+            <label for="maxStepsCap">Max Step Cap</label>
+            <input type="number" id="maxStepsCap" min="1" max="500" value="100" />
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;" data-src="ui_steps">
+        <span class="note">Quick steps:</span>
+        <button type="button" class="secondary sm" id="btnStep10">n = 10</button>
+        <button type="button" class="secondary sm" id="btnStep18">n = 18</button>
+        <button type="button" class="secondary sm" id="btnStep40">n = 40</button>
+        <button type="button" class="secondary sm" id="btnStepCap">n = Max Cap</button>
+      </div>
+
+      <div class="headline-box" id="finalVecBox" data-src="p45_eqs"></div>
+
+      <h3 data-src="p45_eqs">Board Step Equations: π<sub>k</sub> × P = π<sub>k+1</sub></h3>
+      <div class="board-eq-list" id="boardEqList" data-src="p45_eqs"></div>
+
+      <div class="grid-2">
+        <div class="diagram-card" data-src="p45_plot">
+          <h3>Probability Trajectory Plot (y in % vs. Step n)</h3>
+
+          <div class="range-bar" data-src="ui_range">
+            <strong>X Range:</strong>
+            <label for="rangeFrom" style="display:inline;margin:0;font-size:12px;">From</label>
+            <input type="number" id="rangeFrom" min="0" max="499" value="0" />
+            <label for="rangeTo" style="display:inline;margin:0;font-size:12px;">To</label>
+            <input type="number" id="rangeTo" min="1" max="500" value="18" />
+            <button type="button" class="secondary sm" id="btnRange0_18">0–18</button>
+            <button type="button" class="secondary sm" id="btnRange0_8">0–8</button>
+            <button type="button" class="secondary sm" id="btnRangeAll">All</button>
+          </div>
+
+          <div class="plot-controls" data-src="ui_stretch">
+            <div class="slider-box">
+              <span><strong>Stretch X (Steps)</strong><em id="stretchXVal">1.0×</em></span>
+              <input type="range" id="plotStretchX" min="1" max="5" step="0.1" value="1" />
+            </div>
+            <div class="slider-box">
+              <span><strong>Stretch Y (%)</strong><em id="stretchYVal">1.0×</em></span>
+              <input type="range" id="plotStretchY" min="1" max="4" step="0.1" value="1" />
+            </div>
+            <div class="slider-box">
+              <span><strong>Pos / Shift</strong><em id="shiftVal">0%</em></span>
+              <input type="range" id="plotShift" min="0" max="100" step="1" value="0" />
+            </div>
+            <div style="text-align:right;">
+              <button type="button" class="secondary sm" id="btnResetPlot">Reset View</button>
+            </div>
+          </div>
+
+          <svg id="svgTrajectory" viewBox="0 0 500 290"></svg>
+          <div class="note" style="margin-top:6px;">Pick a step window (like 0–18) and stretch X/Y to inspect early transitions in detail.</div>
+        </div>
+        <div class="table-wrap" style="margin:0;" data-src="p45_eqs">
+          <h3 style="margin-top:0;">Step Table</h3>
+          <table id="tblChain"></table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- FLOATING SOURCE PROVENANCE INSPECTOR -->
+  <div class="source-dock" id="sourceDock">
+    <div class="source-dock-text" id="sourceDockText">
+      <span class="source-tag">SOURCE INSPECTOR</span>
+      Click any labeled block or toggle <strong>Source Map</strong> to trace where each piece comes from.
+    </div>
+    <button type="button" class="secondary sm" id="btnToggleDock">Hide Bar</button>
+  </div>
+
+  <script>
+    // ---------- SOURCE PROVENANCE CATALOG ----------
+    const SOURCE_CATALOG = {
+      masthead: {
+        badge: "LAB 11 · BOARD",
+        text: "Bioinformatics Lab 11 (Prof. Paul Gagniuc) combined with the classroom whiteboard photo (image_f65d44.jpg)."
+      },
+      p1_seq: {
+        badge: "BOARD TOP-LEFT",
+        text: "Sequence S = ATTCGAATCCATTAG written at top-left of the whiteboard, giving consecutive symbol transitions."
+      },
+      p1_right: {
+        badge: "BOARD FAR-RIGHT",
+        text: "Secondary sequence example visible on the far-right edge of the whiteboard photo (ATCTATGG...)."
+      },
+      p1_formula: {
+        badge: "BOARD LEFT FORMULA",
+        text: "P_{i,j} = N_{i,j} / Σ_{k=1..4} N_{i,k} written below the fraction matrix on the left side of the board."
+      },
+      p1_modes: {
+        badge: "LAB 11 + EXPLORER",
+        text: "DNA Mode enforces Lab 11's 10–15 base (A,T,G,C) constraint; Explorer Mode generalizes to n distinct letters."
+      },
+      p1_count: {
+        badge: "BOARD TOP-LEFT TABLE",
+        text: "4×4 count matrix N (A, T, G, C) at top-left of the board tallying each directed transition."
+      },
+      p1_frac: {
+        badge: "BOARD MID-LEFT TABLE",
+        text: "Exact fraction transition matrix (1/5, 3/5, 1/3...) directly beneath the count matrix on the board."
+      },
+      p1_dec: {
+        badge: "BOARD LOWER-LEFT TABLE",
+        text: "Decimal probability matrix (0.2, 0.6, 0.33...) shown below the formula on the left side of the board."
+      },
+      p1_diag: {
+        badge: "BOARD CENTER-RIGHT",
+        text: "Directed transition graphs with edge probability weights and self-loops shown across the center-right of the board."
+      },
+      p2_stoch: {
+        badge: "LAB 11 PART 2",
+        text: "Stochasticity criteria from Lab 11: entries in [0, 1], row sums = 1, and probabilistic (non-deterministic) transitions."
+      },
+      p3_three: {
+        badge: "LAB 11 PART 3",
+        text: "3-state stochastic machine (A, B, C) from Lab 11, including the 0.33 / 0.33 / 0.34 rounding check."
+      },
+      p45_chain: {
+        badge: "BOARD BOTTOM-RIGHT",
+        text: "Multi-step state evolution starting from initial vector (1, 0, 0, 0) × P on the lower-right whiteboard."
+      },
+      p45_mat: {
+        badge: "BOARD LOWER-RIGHT",
+        text: "4×4 probability matrix P used in the board's row-vector × matrix multiplications ((0.6, 0.2, 0.2, 0), etc.)."
+      },
+      p45_diag: {
+        badge: "BOARD CENTER-RIGHT",
+        text: "State transition diagram linking nodes and outgoing transition probabilities."
+      },
+      p45_eqs: {
+        badge: "BOARD BOTTOM-RIGHT",
+        text: "Explicit π_k × P = π_{k+1} multiplication lines written down the bottom-right of the whiteboard."
+      },
+      p45_plot: {
+        badge: "BOARD BOTTOM-LEFT",
+        text: "Multi-line trajectory plot with y in (%) on the vertical axis, steps along x, and state labels A–D on the right."
+      },
+      ui_steps: {
+        badge: "ADDED FOR STEP CONTROL",
+        text: "Added so you can set both the step count n and a custom Max Step Cap (or jump to quick presets)."
+      },
+      ui_range: {
+        badge: "ADDED FOR INSPECTION",
+        text: "Added so you can slice exact step intervals (such as 0–18) without manually reading a long table."
+      },
+      ui_stretch: {
+        badge: "ADDED FOR STRETCHING",
+        text: "Added non-linear X/Y stretch sliders (no zoom) because early steps (n = 0..6) are dense while later steps flatten."
+      }
+    };
+
+    let sourceMapOn = false;
+    document.getElementById("sourceMapBtn").onclick = () => {
+      sourceMapOn = !sourceMapOn;
+      document.body.classList.toggle("source-map-on", sourceMapOn);
+      document.getElementById("sourceMapBtn").textContent = `Source Map: ${sourceMapOn ? "On" : "Off"}`;
+    };
+
+    document.getElementById("btnToggleDock").onclick = () => {
+      const dock = document.getElementById("sourceDock");
+      const hidden = dock.style.display === "none";
+      dock.style.display = hidden ? "flex" : "none";
+    };
+
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest("[data-src]");
+      if (!el) return;
+      const key = el.getAttribute("data-src");
+      const meta = SOURCE_CATALOG[key];
+      if (!meta) return;
+      document.getElementById("sourceDock").style.display = "flex";
+      document.getElementById("sourceDockText").innerHTML =
+        `<span class="source-tag">${meta.badge}</span>${meta.text}`;
+    });
+
+    // ---------- THEME ----------
+    document.getElementById("themeBtn").onclick = () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      if (lastChainData) renderTrajectoryChart(lastChainData.labels, lastChainData.history);
+    };
+
+    // ---------- GCD HELPER FOR EXACT FRACTIONS ----------
+    function gcd(a, b) {
+      a = Math.abs(Math.round(a));
+      b = Math.abs(Math.round(b));
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
+    }
+
+    function formatFraction(num, den) {
+      if (!den || num === 0) return "0";
+      if (num === den) return "1";
+      const d = gcd(num, den);
+      return `${Math.round(num / d)}/${Math.round(den / d)}`;
+    }
+
+    // ---------- CENTRALIZED INTERACTIVE HIGHLIGHT ENGINE ----------
+    const contexts = {};
+
+    function setHighlight(ctxKey, filter) {
+      const ctx = contexts[ctxKey];
+      if (!ctx) return;
+
+      const svg = document.getElementById(ctx.svgId);
+      const tables = ctx.tableIds.map(id => document.getElementById(id)).filter(Boolean);
+      const infoEl = ctx.infoId ? document.getElementById(ctx.infoId) : null;
+
+      if (svg) {
+        svg.classList.remove("has-hover");
+        svg.querySelectorAll(".active").forEach(el => el.classList.remove("active"));
+      }
+      tables.forEach(tbl => {
+        tbl.querySelectorAll(".hi, .row-hi").forEach(el => el.classList.remove("hi", "row-hi"));
+      });
+      if (ctxKey === "dna") {
+        document.querySelectorAll(".pair-chip.hi").forEach(el => el.classList.remove("hi"));
+      }
+
+      if (!filter) {
+        if (infoEl) infoEl.textContent = ctx.defaultInfo;
+        return;
+      }
+
+      if (svg) svg.classList.add("has-hover");
+
+      if (filter.type === "edge") {
+        const { f, t } = filter;
+        const fLbl = ctx.labels[f], tLbl = ctx.labels[t];
+        const p = ctx.matrix[f][t];
+
+        if (svg) {
+          const edgeEl = svg.querySelector(`.edge-group[data-f="${f}"][data-t="${t}"]`);
+          const nodeF = svg.querySelector(`.node-group[data-node="${f}"]`);
+          const nodeT = svg.querySelector(`.node-group[data-node="${t}"]`);
+          if (edgeEl) edgeEl.classList.add("active");
+          if (nodeF) nodeF.classList.add("active");
+          if (nodeT) nodeT.classList.add("active");
+        }
+
+        tables.forEach(tbl => {
+          tbl.querySelectorAll(`td[data-f="${f}"][data-t="${t}"]`).forEach(td => td.classList.add("hi"));
+        });
+
+        if (ctxKey === "dna") {
+          document.querySelectorAll(`.pair-chip[data-f="${f}"][data-t="${t}"]`).forEach(ch => ch.classList.add("hi"));
+        }
+
+        if (infoEl) {
+          let extra = "";
+          if (ctx.counts) {
+            const frac = formatFraction(ctx.counts[f][t], ctx.rowTotals[f]);
+            extra = ` · count = ${ctx.counts[f][t]}/${ctx.rowTotals[f]} (${frac})`;
+          }
+          infoEl.innerHTML = `Transition <strong>${fLbl} → ${tLbl}</strong> : P = <strong>${p.toFixed(2)}</strong>${extra}`;
+        }
+      } else if (filter.type === "node") {
+        const { node } = filter;
+        const lbl = ctx.labels[node];
+
+        if (svg) {
+          const nodeEl = svg.querySelector(`.node-group[data-node="${node}"]`);
+          if (nodeEl) nodeEl.classList.add("active");
+          svg.querySelectorAll(`.edge-group[data-f="${node}"]`).forEach(edgeEl => {
+            edgeEl.classList.add("active");
+            const targetIdx = edgeEl.dataset.t;
+            const targetNode = svg.querySelector(`.node-group[data-node="${targetIdx}"]`);
+            if (targetNode) targetNode.classList.add("active");
+          });
+        }
+
+        tables.forEach(tbl => {
+          tbl.querySelectorAll(`td[data-f="${node}"]`).forEach(td => td.classList.add("row-hi"));
+        });
+
+        if (ctxKey === "dna") {
+          document.querySelectorAll(`.pair-chip[data-f="${node}"]`).forEach(ch => ch.classList.add("hi"));
+        }
+
+        if (infoEl) {
+          const outs = ctx.matrix[node]
+            .map((val, j) => val > 0 ? `${lbl}→${ctx.labels[j]} (${val.toFixed(2)})` : null)
+            .filter(Boolean);
+          infoEl.innerHTML = `State <strong>${lbl}</strong> outgoing: ${outs.length ? outs.join(", ") : "none (absorbing/dead end)"}`;
+        }
+      }
+    }
+
+    function bindTableHover(ctxKey, tblId) {
+      const tbl = document.getElementById(tblId);
+      if (!tbl) return;
+      tbl.querySelectorAll("td[data-f]").forEach(td => {
+        const f = Number(td.dataset.f);
+        const t = Number(td.dataset.t);
+        td.onmouseenter = () => setHighlight(ctxKey, { type: "edge", f, t });
+        td.onmouseleave = () => setHighlight(ctxKey, null);
+      });
+    }
+
+    // ---------- ADAPTIVE 1..N STATE SVG LAYOUT & RENDERER ----------
+    function getAdaptiveLayout(n) {
+      const width = n <= 5 ? 380 : Math.min(720, 340 + n * 24);
+      const height = n <= 5 ? 280 : Math.min(560, 250 + n * 20);
+      const cx = width / 2;
+      const cy = height / 2;
+
+      if (n === 1) {
+        return {
+          width, height, baseR: 23,
+          nodes: [{ x: cx, y: cy + 16, lx: 0, ly: -1 }]
+        };
+      }
+      if (n === 2) {
+        return {
+          width, height: 220, baseR: 21,
+          nodes: [
+            { x: 110, y: 115, lx: -1, ly: 0 },
+            { x: 270, y: 115, lx: 1,  ly: 0 }
+          ]
+        };
+      }
+      if (n === 3) {
+        return {
+          width, height: 260, baseR: 21,
+          nodes: [
+            { x: 190, y: 55,  lx: 0,  ly: -1 },
+            { x: 95,  y: 205, lx: -1, ly: 0.7 },
+            { x: 285, y: 205, lx: 1,  ly: 0.7 }
+          ]
+        };
+      }
+      if (n === 4) {
+        return {
+          width, height: 280, baseR: 21,
+          nodes: [
+            { x: 105, y: 65,  lx: -1, ly: -1 },
+            { x: 275, y: 65,  lx: 1,  ly: -1 },
+            { x: 275, y: 215, lx: 1,  ly: 1 },
+            { x: 105, y: 215, lx: -1, ly: 1 }
+          ]
+        };
+      }
+
+      const rx = width * 0.35;
+      const ry = height * 0.34;
+      const baseR = n > 12 ? 15 : (n > 7 ? 17 : 20);
+      const nodes = Array.from({ length: n }, (_, idx) => {
+        const angle = -Math.PI / 2 + (2 * Math.PI * idx) / n;
+        const x = cx + rx * Math.cos(angle);
+        const y = cy + ry * Math.sin(angle);
+        const outAngle = Math.atan2(y - cy, x - cx);
+        return { x, y, lx: Math.cos(outAngle), ly: Math.sin(outAngle) };
+      });
+
+      return { width, height, baseR, nodes };
+    }
+
+    function renderStateDiagram(ctxKey, svgId, labels, matrix) {
+      const svg = document.getElementById(svgId);
+      const n = labels.length;
+      if (n === 0) {
+        svg.setAttribute("viewBox", "0 0 380 240");
+        svg.innerHTML = `<text x="190" y="120" font-size="13" font-family="monospace" text-anchor="middle" fill="var(--muted)">No symbols to display</text>`;
+        return;
+      }
+
+      const { width, height, baseR: R, nodes: layout } = getAdaptiveLayout(n);
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      const markerNormal = `arrow-${svgId}`;
+      const markerActive = `arrow-hi-${svgId}`;
+
+      let defs = `
+        <defs>
+          <marker id="${markerNormal}" viewBox="0 0 10 10" refX="8" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ink)" />
+          </marker>
+          <marker id="${markerActive}" viewBox="0 0 10 10" refX="8" refY="5"
+                  markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent)" />
+          </marker>
+        </defs>`;
+
+      let edges = "";
+
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const p = matrix[i][j];
+          if (!p || p <= 0.0001) continue;
+
+          const a = layout[i], b = layout[j];
+          const strokeW = 1.3 + p * 2.3;
+          const labelTxt = Number.isInteger(p) ? p.toString() : p.toFixed(2).replace(/\.?0+$/, "");
+          let pathD, tx, ty;
+
+          if (i === j) {
+            const dirX = Math.abs(a.lx) < 0.15 ? 0.65 : a.lx;
+            const dirY = Math.abs(a.ly) < 0.15 ? -0.85 : a.ly;
+            const loopScale = n > 10 ? 28 : 34;
+            const dx = dirX * loopScale;
+            const dy = dirY * loopScale;
+            const sx = a.x + dirX * (R * 0.55);
+            const sy = a.y - dirY * (R * 0.35);
+            const ex = a.x - dirX * (R * 0.35);
+            const ey = a.y + dirY * (R * 0.65);
+            const cx1 = a.x + dx * 1.45;
+            const cy1 = a.y + dy * 0.4;
+            const cx2 = a.x + dx * 0.4;
+            const cy2 = a.y + dy * 1.45;
+            pathD = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${cx1.toFixed(1)} ${cy1.toFixed(1)}, ${cx2.toFixed(1)} ${cy2.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+            tx = a.x + dx * 1.08;
+            ty = a.y + dy * 1.08;
+          } else {
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const nx = dx / dist, ny = dy / dist;
+            const perpX = -ny, perpY = nx;
+            const curve = n > 8 ? 15 : 23;
+            const mx = (a.x + b.x) / 2 + perpX * curve;
+            const my = (a.y + b.y) / 2 + perpY * curve;
+
+            const sAngle = Math.atan2(my - a.y, mx - a.x);
+            const eAngle = Math.atan2(my - b.y, mx - b.x);
+            const sx = a.x + Math.cos(sAngle) * (R + 1);
+            const sy = a.y + Math.sin(sAngle) * (R + 1);
+            const ex = b.x + Math.cos(eAngle) * (R + 4);
+            const ey = b.y + Math.sin(eAngle) * (R + 4);
+
+            pathD = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+            tx = 0.25 * sx + 0.5 * mx + 0.25 * ex;
+            ty = 0.25 * sy + 0.5 * my + 0.25 * ey;
+          }
+
+          edges += `
+            <g class="edge-group" data-f="${i}" data-t="${j}">
+              <path d="${pathD}" fill="none" stroke="transparent" stroke-width="15" />
+              <path class="edge-path" d="${pathD}" fill="none" stroke="var(--ink)" stroke-width="${strokeW}"
+                marker-end="url(#${markerNormal})" />
+              <rect x="${(tx - 15).toFixed(1)}" y="${(ty - 8).toFixed(1)}" width="30" height="14" rx="3" fill="var(--paper)" stroke="var(--hair)" stroke-width="0.7" />
+              <text x="${tx.toFixed(1)}" y="${(ty + 2.5).toFixed(1)}" font-size="10.5" font-family="monospace" font-weight="bold" text-anchor="middle" fill="var(--accent)">${labelTxt}</text>
+            </g>`;
+        }
+      }
+
+      const fontSize = n > 10 ? 12 : 15;
+      const nodes = labels.map((lbl, idx) => {
+        const c = layout[idx];
+        return `
+          <g class="node-group" data-node="${idx}" data-base-r="${R}">
+            <circle class="node-circle" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${R}" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.2" />
+            <text x="${c.x.toFixed(1)}" y="${(c.y + 4.5).toFixed(1)}" font-size="${fontSize}" font-family="Georgia, serif" font-weight="bold" text-anchor="middle" fill="var(--ink)">${lbl}</text>
+          </g>`;
+      }).join("");
+
+      svg.innerHTML = defs + edges + nodes;
+
+      svg.querySelectorAll(".edge-group").forEach(el => {
+        const f = Number(el.dataset.f);
+        const t = Number(el.dataset.t);
+        el.onmouseenter = () => {
+          el.querySelector(".edge-path").setAttribute("marker-end", `url(#${markerActive})`);
+          setHighlight(ctxKey, { type: "edge", f, t });
+        };
+        el.onmouseleave = () => {
+          el.querySelector(".edge-path").setAttribute("marker-end", `url(#${markerNormal})`);
+          setHighlight(ctxKey, null);
+        };
+      });
+
+      svg.querySelectorAll(".node-group").forEach(el => {
+        const node = Number(el.dataset.node);
+        el.onmouseenter = () => setHighlight(ctxKey, { type: "node", node });
+        el.onmouseleave = () => setHighlight(ctxKey, null);
+      });
+    }
+
+    // ---------- PART 1: DNA MODE + EXPLORER MODE ----------
+    const DNA_BASES = ["A", "T", "G", "C"];
+    let explorerMode = false;
+    let lastPart1State = { labels: [...DNA_BASES], matrix: [] };
+
+    function syncPart1ModeUI() {
+      const dnaBtn = document.getElementById("modeDnaBtn");
+      const expBtn = document.getElementById("modeExplorerBtn");
+      const badge = document.getElementById("modeBadge");
+      const desc = document.getElementById("modeDesc");
+      const seqInput = document.getElementById("dnaSeq");
+      const seqLabel = document.getElementById("seqLabel");
+      const titleEl = document.getElementById("part1Title");
+      const formulaEl = document.getElementById("part1Formula");
+
+      if (!explorerMode) {
+        dnaBtn.className = "active-mode";
+        expBtn.className = "secondary";
+        badge.textContent = "FIXED 4×4 (A,T,G,C)";
+        desc.textContent = "Strictly 10–15 bases from A, T, G, C.";
+        seqLabel.textContent = "DNA Sequence (10–15 letters)";
+        seqInput.maxLength = 15;
+        titleEl.textContent = "4 × 4 Count & Transition Probability Matrices";
+        formulaEl.innerHTML = "P<sub>i,j</sub> = N<sub>i,j</sub> / Σ<sub>k=1..4</sub> N<sub>i,k</sub> &nbsp;|&nbsp; DNA Mode: 10–15 letters (A, T, G, C)";
+      } else {
+        expBtn.className = "active-mode";
+        dnaBtn.className = "secondary";
+        badge.textContent = "EXPLORER MODE (n×n FROM DISTINCT LETTERS)";
+        desc.textContent = "Any letters allowed. Diagram & matrix dimensions n × n are set automatically from distinct letters.";
+        seqLabel.textContent = "Explorer Sequence (Any letters; n = distinct letters)";
+        seqInput.removeAttribute("maxLength");
+        titleEl.textContent = "Dynamic n × n Count & Transition Probability Matrices";
+        formulaEl.innerHTML = "P<sub>i,j</sub> = N<sub>i,j</sub> / Σ<sub>k=1..n</sub> N<sub>i,k</sub> &nbsp;|&nbsp; Explorer Mode: n = distinct letters in sequence";
+      }
+    }
+
+    function runPart1() {
+      const seqInput = document.getElementById("dnaSeq");
+      const errEl = document.getElementById("dnaErr");
+      let seq;
+
+      if (!explorerMode) {
+        seq = seqInput.value.toUpperCase().replace(/[^ATGC]/g, "");
+        seqInput.value = seq;
+        document.getElementById("dnaLenInfo").textContent =
+          `Length: ${seq.length} letters (${Math.max(0, seq.length - 1)} transitions) · Fixed 4-state (A, T, G, C)`;
+
+        if (seq.length < 10 || seq.length > 15) {
+          errEl.textContent = "DNA Mode requires 10 to 15 letters from A, T, G, C. Switch to Explorer Mode for any letters or lengths.";
+          return;
+        }
+      } else {
+        seq = seqInput.value.toUpperCase().replace(/[^A-Z]/g, "");
+        seqInput.value = seq;
+        const distinctPreview = Array.from(new Set(seq.split("")));
+        document.getElementById("dnaLenInfo").textContent =
+          `Length: ${seq.length} letters · ${Math.max(0, seq.length - 1)} transitions · n = ${distinctPreview.length} distinct states`;
+
+        if (seq.length < 2) {
+          errEl.textContent = "Explorer Mode needs at least 2 letters to form a transition.";
+          return;
+        }
+      }
+
+      errEl.textContent = "";
+
+      const alphabet = explorerMode ? Array.from(new Set(seq.split(""))) : [...DNA_BASES];
+      const nStates = alphabet.length;
+
+      document.getElementById("countHeading").textContent =
+        `Count Matrix N (${nStates} × ${nStates} · States: ${alphabet.join(", ")})`;
+      document.getElementById("probFracHeading").textContent =
+        `Transition Probability Matrix P — Exact Fractions (${nStates} × ${nStates})`;
+      document.getElementById("probDecHeading").textContent =
+        `Transition Probability Matrix P — Decimals (${nStates} × ${nStates})`;
+      document.getElementById("diagHeading").textContent =
+        `${nStates}-State Diagram (${alphabet.join(", ")})`;
+
+      const counts = Array.from({ length: nStates }, () => Array(nStates).fill(0));
+      const pairs = [];
+      for (let i = 0; i < seq.length - 1; i++) {
+        const f = alphabet.indexOf(seq[i]);
+        const t = alphabet.indexOf(seq[i + 1]);
+        if (f !== -1 && t !== -1) {
+          counts[f][t]++;
+          pairs.push({ text: seq[i] + seq[i + 1], f, t });
+        }
+      }
+
+      const pairsStrip = document.getElementById("dnaPairs");
+      pairsStrip.innerHTML = `<strong>Pairs (${pairs.length}):</strong> ` +
+        pairs.map(p => `<span class="pair-chip" data-f="${p.f}" data-t="${p.t}">${p.text}</span>`).join("");
+
+      pairsStrip.querySelectorAll(".pair-chip").forEach(chip => {
+        const f = Number(chip.dataset.f), t = Number(chip.dataset.t);
+        chip.onmouseenter = () => setHighlight("dna", { type: "edge", f, t });
+        chip.onmouseleave = () => setHighlight("dna", null);
+      });
+
+      let countHtml = `<thead><tr><th class="base">from \\ to</th>` +
+        alphabet.map(b => `<th>${b}</th>`).join("") + `<th>total N</th></tr></thead><tbody>`;
+      const rowTotals = [];
+      for (let i = 0; i < nStates; i++) {
+        const tot = counts[i].reduce((a, b) => a + b, 0);
+        rowTotals.push(tot);
+        countHtml += `<tr><td class="base">${alphabet[i]}</td>` +
+          counts[i].map((c, j) => `<td data-f="${i}" data-t="${j}">${c}</td>`).join("") +
+          `<td><strong>${tot}</strong></td></tr>`;
+      }
+      countHtml += `</tbody>`;
+      document.getElementById("tblDnaCount").innerHTML = countHtml;
+
+      const probs = Array.from({ length: nStates }, () => Array(nStates).fill(0));
+      let fracHtml = `<thead><tr><th class="base">from \\ to</th>` +
+        alphabet.map(b => `<th>${b}</th>`).join("") + `<th>row sum</th></tr></thead><tbody>`;
+      let decHtml = `<thead><tr><th class="base">from \\ to</th>` +
+        alphabet.map(b => `<th>${b}</th>`).join("") + `<th>row sum</th></tr></thead><tbody>`;
+
+      for (let i = 0; i < nStates; i++) {
+        let sum = 0;
+        fracHtml += `<tr><td class="base">${alphabet[i]}</td>`;
+        decHtml += `<tr><td class="base">${alphabet[i]}</td>`;
+        for (let j = 0; j < nStates; j++) {
+          const p = rowTotals[i] > 0 ? counts[i][j] / rowTotals[i] : 0;
+          probs[i][j] = p;
+          sum += p;
+          const fracStr = rowTotals[i] > 0 ? formatFraction(counts[i][j], rowTotals[i]) : "0";
+          fracHtml += `<td data-f="${i}" data-t="${j}">${fracStr}</td>`;
+          decHtml += `<td data-f="${i}" data-t="${j}">${p === 0 ? "0" : Number(p.toFixed(2))}</td>`;
+        }
+        const ok = Math.abs(sum - 1) < 1e-6;
+        const sumTxt = rowTotals[i] > 0 ? sum.toFixed(2).replace(/\.00$/, "") : "0";
+        fracHtml += `<td class="${ok ? "pos" : "neg"}">${rowTotals[i] > 0 ? "1" : "0"}</td></tr>`;
+        decHtml += `<td class="${ok ? "pos" : "neg"}">${sumTxt}</td></tr>`;
+      }
+      fracHtml += `</tbody>`;
+      decHtml += `</tbody>`;
+      document.getElementById("tblDnaProbFrac").innerHTML = fracHtml;
+      document.getElementById("tblDnaProbDec").innerHTML = decHtml;
+
+      lastPart1State = { labels: alphabet, matrix: probs };
+
+      contexts["dna"] = {
+        svgId: "svgDna",
+        tableIds: ["tblDnaCount", "tblDnaProbFrac", "tblDnaProbDec"],
+        infoId: "infoDna",
+        labels: alphabet,
+        matrix: probs,
+        counts,
+        rowTotals,
+        defaultInfo: `Hover an arrow, node, pair, or cell (${nStates}-state machine) to inspect...`
+      };
+
+      renderStateDiagram("dna", "svgDna", alphabet, probs);
+      bindTableHover("dna", "tblDnaCount");
+      bindTableHover("dna", "tblDnaProbFrac");
+      bindTableHover("dna", "tblDnaProbDec");
+    }
+
+    document.getElementById("modeDnaBtn").onclick = () => {
+      explorerMode = false;
+      syncPart1ModeUI();
+      const cleaned = document.getElementById("dnaSeq").value.toUpperCase().replace(/[^ATGC]/g, "");
+      if (cleaned.length < 10 || cleaned.length > 15) {
+        document.getElementById("dnaSeq").value = "ATTCGAATCCATTAG";
+      }
+      runPart1();
+    };
+
+    document.getElementById("modeExplorerBtn").onclick = () => {
+      explorerMode = true;
+      syncPart1ModeUI();
+      const current = document.getElementById("dnaSeq").value.toUpperCase().replace(/[^A-Z]/g, "");
+      if (!current || current === "ATTCGAATCCATTAG") {
+        document.getElementById("dnaSeq").value = "MKKLLVAVGMKKVLM";
+      }
+      runPart1();
+    };
+
+    document.getElementById("dnaSeq").oninput = runPart1;
+    document.getElementById("btnCalcDna").onclick = runPart1;
+
+    document.getElementById("btnBoardDna").onclick = () => {
+      explorerMode = false;
+      syncPart1ModeUI();
+      document.getElementById("dnaSeq").value = "ATTCGAATCCATTAG";
+      runPart1();
+    };
+
+    document.getElementById("btnRightBoardDna").onclick = () => {
+      explorerMode = false;
+      syncPart1ModeUI();
+      document.getElementById("dnaSeq").value = "ATCTATGGAGGC";
+      runPart1();
+    };
+
+    document.getElementById("btnRandDna").onclick = () => {
+      if (!explorerMode) {
+        const len = Math.floor(Math.random() * 6) + 10;
+        let seq = "";
+        for (let i = 0; i < len; i++) seq += DNA_BASES[Math.floor(Math.random() * 4)];
+        document.getElementById("dnaSeq").value = seq;
+      } else {
+        const pool = ["X", "Y", "Z", "W", "K", "M", "R", "S", "P", "Q"];
+        const nPick = Math.floor(Math.random() * 6) + 2;
+        const subPool = pool.slice(0, nPick);
+        const len = Math.floor(Math.random() * 12) + 10;
+        let seq = "";
+        for (let i = 0; i < len; i++) {
+          seq += subPool[Math.floor(Math.random() * subPool.length)];
+        }
+        document.getElementById("dnaSeq").value = seq;
+      }
+      runPart1();
+    };
+
+    // ---------- PART 2: 2-STATE EXAMPLES ----------
+    const MACHINES_2 = [
+      {
+        title: "Machine 1",
+        desc: "A → B always; B has no outgoing arrow.",
+        mat: [[0, 1], [0, 0]],
+        stochastic: false,
+        verdict: "Not Stochastic (Row B sum = 0)"
+      },
+      {
+        title: "Machine 2",
+        desc: "A → B always; B → A always (deterministic cycle).",
+        mat: [[0, 1], [1, 0]],
+        stochastic: false,
+        verdict: "Not Stochastic (No randomness)"
+      },
+      {
+        title: "Machine 3",
+        desc: "A → B always; B stays or goes to A (50/50).",
+        mat: [[0, 1], [0.5, 0.5]],
+        stochastic: true,
+        verdict: "Stochastic (Rows = 1 & random)"
+      },
+      {
+        title: "Machine 4",
+        desc: "From both A and B, stay or switch (50/50).",
+        mat: [[0.5, 0.5], [0.5, 0.5]],
+        stochastic: true,
+        verdict: "Stochastic (Rows = 1 & random)"
+      }
+    ];
+
+    function renderPart2() {
+      const grid = document.getElementById("part2Grid");
+      grid.innerHTML = MACHINES_2.map((m, idx) => `
+        <div class="machine-card">
+          <h4>${m.title}</h4>
+          <p class="note" style="margin:0 0 8px;">${m.desc}</p>
+          <svg id="svgM2_${idx}" viewBox="0 0 380 220" style="width:100%;height:auto;background:var(--paper);border:1px solid var(--hair);"></svg>
+          <table id="tblM2_${idx}" style="margin-top:8px;font-size:13px;">
+            <thead><tr><th class="base"></th><th>A</th><th>B</th><th>Sum</th></tr></thead>
+            <tbody>
+              <tr><td class="base">A</td><td data-f="0" data-t="0">${m.mat[0][0]}</td><td data-f="0" data-t="1">${m.mat[0][1]}</td><td>${m.mat[0][0] + m.mat[0][1]}</td></tr>
+              <tr><td class="base">B</td><td data-f="1" data-t="0">${m.mat[1][0]}</td><td data-f="1" data-t="1">${m.mat[1][1]}</td><td>${m.mat[1][0] + m.mat[1][1]}</td></tr>
+            </tbody>
+          </table>
+          <div class="badge ${m.stochastic ? "pos" : "neg"}">${m.verdict}</div>
+        </div>
+      `).join("");
+
+      MACHINES_2.forEach((m, idx) => {
+        const key = `m2_${idx}`;
+        contexts[key] = {
+          svgId: `svgM2_${idx}`,
+          tableIds: [`tblM2_${idx}`],
+          infoId: null,
+          labels: ["A", "B"],
+          matrix: m.mat,
+          defaultInfo: ""
+        };
+        renderStateDiagram(key, `svgM2_${idx}`, ["A", "B"], m.mat);
+        bindTableHover(key, `tblM2_${idx}`);
+      });
+    }
+
+    // ---------- PART 3: 3-STATE MACHINE ----------
+    const STATES_3 = ["A", "B", "C"];
+    let mat3 = [
+      [0.33, 0.33, 0.33],
+      [0,    0,    1],
+      [0.5,  0.5,  0]
+    ];
+
+    function buildEditableMatrix(tblId, labels, mat, prefix, onLiveChange) {
+      const tbl = document.getElementById(tblId);
+      let html = `<thead><tr><th class="base">From \\ To</th>` +
+        labels.map(l => `<th>${l}</th>`).join("") + `<th>Row Sum</th></tr></thead><tbody>`;
+      for (let i = 0; i < labels.length; i++) {
+        html += `<tr><td class="base">${labels[i]}</td>`;
+        for (let j = 0; j < labels.length; j++) {
+          const val = Number.isInteger(mat[i][j]) ? mat[i][j] : Number(mat[i][j].toFixed(3));
+          html += `<td data-f="${i}" data-t="${j}"><input type="number" step="0.01" min="0" max="1" class="matrix-input" id="${prefix}_${i}_${j}" value="${val}" /></td>`;
+        }
+        html += `<td id="${prefix}_sum_${i}">1.00</td></tr>`;
+      }
+      html += `</tbody>`;
+      tbl.innerHTML = html;
+
+      tbl.querySelectorAll(".matrix-input").forEach(inp => {
+        inp.oninput = onLiveChange;
+      });
+    }
+
+    function readMatrix(labels, prefix) {
+      const n = labels.length;
+      const m = Array.from({ length: n }, () => Array(n).fill(0));
+      let allRowsOne = true;
+      for (let i = 0; i < n; i++) {
+        let sum = 0;
+        for (let j = 0; j < n; j++) {
+          const val = parseFloat(document.getElementById(`${prefix}_${i}_${j}`).value) || 0;
+          m[i][j] = val;
+          sum += val;
+        }
+        const sumCell = document.getElementById(`${prefix}_sum_${i}`);
+        sumCell.textContent = sum.toFixed(2);
+        const isOne = Math.abs(sum - 1) <= 0.015;
+        sumCell.className = isOne ? "pos" : "neg";
+        if (!isOne) allRowsOne = false;
+      }
+      return { matrix: m, valid: allRowsOne };
+    }
+
+    function updatePart3() {
+      const { matrix, valid } = readMatrix(STATES_3, "m3");
+      mat3 = matrix;
+
+      contexts["m3"] = {
+        svgId: "svg3State",
+        tableIds: ["tbl3State"],
+        infoId: "info3",
+        labels: STATES_3,
+        matrix: mat3,
+        defaultInfo: "Hover an arrow, node, or matrix cell to inspect..."
+      };
+
+      renderStateDiagram("m3", "svg3State", STATES_3, mat3);
+      bindTableHover("m3", "tbl3State");
+
+      const st = document.getElementById("status3");
+      st.innerHTML = valid
+        ? `<span class="badge pos">Valid Stochastic 3-State Machine</span>`
+        : `<span class="badge neg">Warning: Every row must sum to 1</span>`;
+    }
+
+    document.getElementById("btnBoard3").onclick = () => {
+      mat3 = [[0.33, 0.33, 0.33], [0, 0, 1], [0.5, 0.5, 0]];
+      buildEditableMatrix("tbl3State", STATES_3, mat3, "m3", updatePart3);
+      updatePart3();
+    };
+    document.getElementById("btnExact3").onclick = () => {
+      mat3 = [[0.33, 0.33, 0.34], [0, 0, 1], [0.5, 0.5, 0]];
+      buildEditableMatrix("tbl3State", STATES_3, mat3, "m3", updatePart3);
+      updatePart3();
+    };
+
+    // ---------- PARTS 4 & 5: N-STATE MACHINE, EQUATIONS & STEP/RANGE/STRETCH PLOT ----------
+    let states4 = ["A", "B", "C", "D"];
+    let mat4 = [
+      [0.6, 0.2, 0.2, 0],
+      [0,   0.2, 0.8, 0],
+      [0.5, 0,   0,   0.5],
+      [0.5, 0.5, 0,   0]
+    ];
+    let walkTimer = null;
+    let lastChainData = null;
+
+    function fmtVec(vec, digits = 4) {
+      return `(${vec.map(v => Number(v.toFixed(digits))).join(", ")})`;
+    }
+
+    function normalizeStepsAndCap() {
+      const capInp = document.getElementById("maxStepsCap");
+      const stepsInp = document.getElementById("stepsN");
+
+      let cap = parseInt(capInp.value, 10);
+      if (isNaN(cap)) cap = 100;
+      cap = Math.max(1, Math.min(500, cap));
+      capInp.value = cap;
+
+      stepsInp.max = cap;
+
+      let steps = parseInt(stepsInp.value, 10);
+      if (isNaN(steps)) steps = Math.min(40, cap);
+      steps = Math.max(1, Math.min(cap, steps));
+      stepsInp.value = steps;
+
+      return { steps, cap };
+    }
+
+    function getPlotRangeAndStretch(maxSteps) {
+      const fromInp = document.getElementById("rangeFrom");
+      const toInp = document.getElementById("rangeTo");
+
+      fromInp.max = Math.max(0, maxSteps - 1);
+      toInp.max = maxSteps;
+
+      let rFrom = parseInt(fromInp.value, 10);
+      let rTo = parseInt(toInp.value, 10);
+      if (isNaN(rFrom)) rFrom = 0;
+      if (isNaN(rTo)) rTo = Math.min(18, maxSteps);
+
+      rFrom = Math.max(0, Math.min(rFrom, maxSteps - 1));
+      rTo = Math.max(rFrom + 1, Math.min(rTo, maxSteps));
+
+      fromInp.value = rFrom;
+      toInp.value = rTo;
+
+      const sx = parseFloat(document.getElementById("plotStretchX").value) || 1;
+      const sy = parseFloat(document.getElementById("plotStretchY").value) || 1;
+      const shift = (parseFloat(document.getElementById("plotShift").value) || 0) / 100;
+
+      document.getElementById("stretchXVal").textContent = `${sx.toFixed(1)}×`;
+      document.getElementById("stretchYVal").textContent = `${sy.toFixed(1)}×`;
+      document.getElementById("shiftVal").textContent = `${Math.round(shift * 100)}%`;
+
+      return { rFrom, rTo, sx, sy, shift };
+    }
+
+    function renderTrajectoryChart(labels, history) {
+      const svg = document.getElementById("svgTrajectory");
+      const nStates = labels.length;
+      const maxSteps = Math.max(1, history.length - 1);
+      const W = 500, H = 290;
+      const padL = 46, padR = 36, padT = 18, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const { rFrom, rTo, sx, sy, shift } = getPlotRangeAndStretch(maxSteps);
+      const spanSteps = Math.max(1, rTo - rFrom);
+      const visibleHistory = history.slice(rFrom, rTo + 1);
+
+      const xNormFromStep = (sVal) => {
+        const u = Math.max(0, Math.min(1, (sVal - rFrom) / spanSteps));
+        if (sx <= 1.001) return u;
+        const gamma = 1 / sx;
+        const earlyWarp = Math.pow(u, gamma);
+        const shiftedWarp = Math.pow(Math.max(0, Math.min(1, (u - shift * 0.6) / Math.max(0.2, 1 - shift * 0.6))), gamma);
+        return shift > 0 ? (earlyWarp * (1 - shift) + shiftedWarp * shift) : earlyWarp;
+      };
+
+      const yNormFromPct = (pctVal) => {
+        const v = Math.max(0, Math.min(1, pctVal / 100));
+        if (sy <= 1.001) return v;
+        const pivot = shift;
+        const dist = v - pivot;
+        const stretchedDist = Math.sign(dist) * Math.pow(Math.abs(dist), 1 / sy);
+        const minOut = pivot - Math.pow(pivot, 1 / sy);
+        const maxOut = pivot + Math.pow(1 - pivot, 1 / sy);
+        const span = Math.max(1e-6, maxOut - minOut);
+        return (pivot + stretchedDist - minOut) / span;
+      };
+
+      const toSvgX = (sVal) => padL + xNormFromStep(sVal) * plotW;
+      const toSvgY = (pctVal) => padT + plotH * (1 - yNormFromPct(pctVal));
+
+      const palette = ["var(--ink)", "var(--accent)", "var(--good)", "#2b5b84", "#8a5a14", "#6b3e75"];
+      let out = "";
+
+      for (let pct = 0; pct <= 100; pct += 25) {
+        const y = toSvgY(pct);
+        out += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${(padL + plotW).toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--hair)" stroke-width="0.7" stroke-dasharray="${pct === 0 ? "none" : "3,3"}" />`;
+        out += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" font-size="10.5" font-family="monospace" text-anchor="end" fill="var(--muted)">${pct}%</text>`;
+      }
+
+      for (let k = 0; k < nStates; k++) {
+        const col = palette[k % palette.length];
+        const pts = visibleHistory.map((h) => {
+          const x = toSvgX(h.step);
+          const y = toSvgY(h.vec[k] * 100);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        });
+        out += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${pts.join(" ")}" opacity="0.92" />`;
+
+        if (visibleHistory.length <= 65) {
+          visibleHistory.forEach((h) => {
+            const x = toSvgX(h.step);
+            const y = toSvgY(h.vec[k] * 100);
+            out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3" fill="${col}" />`;
+          });
+        }
+      }
+
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${(padT + plotH).toFixed(1)}" stroke="var(--ink)" stroke-width="1.5" />`;
+      out += `<line x1="${padL}" y1="${(padT + plotH).toFixed(1)}" x2="${(padL + plotW).toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="var(--ink)" stroke-width="1.5" />`;
+      out += `<text x="12" y="${(padT + plotH / 2).toFixed(1)}" font-size="11" font-family="monospace" text-anchor="middle" fill="var(--ink)" transform="rotate(-90 12 ${(padT + plotH / 2).toFixed(1)})">y (%)</text>`;
+      out += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 6}" font-size="11" font-family="monospace" text-anchor="middle" fill="var(--ink)">Step n (${rFrom} to ${rTo})</text>`;
+
+      const tickStride = spanSteps <= 18 ? 1 : Math.ceil(spanSteps / 10);
+      for (const h of visibleHistory) {
+        if (h.step !== rFrom && h.step !== rTo && h.step % tickStride !== 0) continue;
+        const x = toSvgX(h.step);
+        out += `<line x1="${x.toFixed(1)}" y1="${(padT + plotH).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(padT + plotH + 4).toFixed(1)}" stroke="var(--ink)" stroke-width="1.2" />`;
+        out += `<text x="${x.toFixed(1)}" y="${(padT + plotH + 16).toFixed(1)}" font-size="10" font-family="monospace" text-anchor="middle" fill="var(--muted)">${h.step}</text>`;
+      }
+
+      const endRow = visibleHistory[visibleHistory.length - 1];
+      for (let k = 0; k < nStates; k++) {
+        const col = palette[k % palette.length];
+        const endVal = endRow.vec[k] * 100;
+        const endY = toSvgY(endVal);
+        out += `<text x="${(padL + plotW + 6).toFixed(1)}" y="${(endY + 4).toFixed(1)}" font-size="11.5" font-family="Georgia, serif" font-weight="bold" fill="${col}">${labels[k]}</text>`;
+      }
+
+      svg.innerHTML = out;
+    }
+
+    function rebuildInitStateDropdown() {
+      const sel = document.getElementById("initState");
+      const prevIdx = Math.min(parseInt(sel.value, 10) || 0, states4.length - 1);
+      sel.innerHTML = states4.map((lbl, idx) => {
+        const vec = states4.map((_, i) => i === idx ? 1 : 0).join(", ");
+        return `<option value="${idx}">Start in ${lbl} → π₀ = (${vec})</option>`;
+      }).join("");
+      sel.value = prevIdx.toString();
+    }
+
+    function setupPart4And5(newLabels, newMatrix) {
+      if (walkTimer) {
+        clearInterval(walkTimer);
+        walkTimer = null;
+        document.getElementById("btnWalk4").textContent = "Simulate 1 Random Walk";
+      }
+      states4 = [...newLabels];
+      mat4 = newMatrix.map(r => [...r]);
+      const n = states4.length;
+
+      document.getElementById("part45Title").innerHTML =
+        `${n}-State Automaton &amp; Evolution After <em>n</em> Steps`;
+      document.getElementById("mat4Heading").textContent =
+        `Transition Matrix P (${n} × ${n})`;
+      document.getElementById("diag4Heading").textContent =
+        `${n}-State Diagram (${states4.join(", ")})`;
+
+      rebuildInitStateDropdown();
+      buildEditableMatrix("tbl4State", states4, mat4, "m4", updatePart4And5);
+      updatePart4And5();
+    }
+
+    function updatePart4And5() {
+      const n = states4.length;
+      const { matrix, valid } = readMatrix(states4, "m4");
+      mat4 = matrix;
+
+      contexts["m4"] = {
+        svgId: "svg4State",
+        tableIds: ["tbl4State"],
+        infoId: "info4",
+        labels: states4,
+        matrix: mat4,
+        defaultInfo: "Hover arrows, cells, or rows in the step table below..."
+      };
+
+      renderStateDiagram("m4", "svg4State", states4, mat4);
+      bindTableHover("m4", "tbl4State");
+
+      const outCounts = mat4.map(row => row.filter(v => v > 0).length);
+      const hasThreeOut = outCounts.some(c => c >= 3);
+      const statesWith3 = states4.filter((_, idx) => outCounts[idx] >= 3);
+
+      const st = document.getElementById("status4");
+      if (!valid) {
+        st.innerHTML = `<span class="badge neg">Invalid: Every row must sum to 1</span>`;
+      } else if (n >= 3 && !hasThreeOut) {
+        st.innerHTML = `<span class="badge neg">Note: No state currently has ≥ 3 outgoing arrows</span>`;
+      } else {
+        const extra = statesWith3.length ? ` · States with ≥3 arrows: ${statesWith3.join(", ")}` : "";
+        st.innerHTML = `<span class="badge pos">Stochastic ${n}-State Machine${extra}</span>`;
+      }
+
+      const startIdx = parseInt(document.getElementById("initState").value, 10) || 0;
+      const { steps: maxSteps, cap } = normalizeStepsAndCap();
+
+      // Keep X Range "To" synced when it was tracking previous max or exceeds new maxSteps
+      const toInp = document.getElementById("rangeTo");
+      let curTo = parseInt(toInp.value, 10);
+      if (isNaN(curTo) || curTo > maxSteps || curTo === 18) {
+        toInp.value = Math.min(maxSteps, curTo > maxSteps ? maxSteps : 18);
+      }
+
+      let pi = Array(n).fill(0);
+      pi[startIdx] = 1;
+
+      const history = [{ step: 0, vec: [...pi] }];
+      for (let step = 1; step <= maxSteps; step++) {
+        const nextPi = Array(n).fill(0);
+        for (let j = 0; j < n; j++) {
+          let sum = 0;
+          for (let i = 0; i < n; i++) {
+            sum += pi[i] * mat4[i][j];
+          }
+          nextPi[j] = sum;
+        }
+        pi = nextPi;
+        history.push({ step, vec: [...pi] });
+      }
+
+      lastChainData = { labels: [...states4], history };
+
+      const last = history[history.length - 1];
+      document.getElementById("finalVecBox").innerHTML =
+        `<div class="big">π<sub>${last.step}</sub> = ${fmtVec(last.vec, 3)}</div>` +
+        `<div class="note">After ${last.step} of ${cap} max steps from ${states4[startIdx]} (hover rows below to scale diagram nodes)</div>`;
+
+      const eqIndices = [];
+      const limitEq = Math.min(history.length - 1, 8);
+      for (let idx = 0; idx < limitEq; idx++) eqIndices.push(idx);
+      if (history.length - 1 > 8) eqIndices.push(history.length - 2);
+
+      const eqListEl = document.getElementById("boardEqList");
+      eqListEl.innerHTML = eqIndices.map(idx => {
+        const curVec = history[idx].vec;
+        const nxtVec = history[idx + 1].vec;
+        return `<div class="board-eq-row" data-step-row="${idx + 1}">` +
+          `${fmtVec(curVec, 4)} × P = ${fmtVec(nxtVec, 4)}</div>`;
+      }).join("");
+
+      renderTrajectoryChart(states4, history);
+
+      const chainTbl = document.getElementById("tblChain");
+      let chainHtml = `<thead><tr><th>Step n</th>` +
+        states4.map(s => `<th>P(${s})</th>`).join("") +
+        `<th>Sum</th></tr></thead><tbody>`;
+      for (const row of history) {
+        const s = row.vec.reduce((a, b) => a + b, 0);
+        const isLast = row.step === maxSteps;
+        chainHtml += `<tr class="${isLast ? "hi" : ""}" data-step="${row.step}" style="cursor:pointer;">` +
+          `<td><strong>${row.step}</strong></td>` +
+          row.vec.map(v => `<td>${v.toFixed(4)}</td>`).join("") +
+          `<td>${s.toFixed(2)}</td></tr>`;
+      }
+      chainHtml += `</tbody>`;
+      chainTbl.innerHTML = chainHtml;
+
+      const svg4 = document.getElementById("svg4State");
+      const info4 = document.getElementById("info4");
+      chainTbl.querySelectorAll("tbody tr").forEach((tr, idx) => {
+        const vec = history[idx].vec;
+        tr.onmouseenter = () => {
+          svg4.querySelectorAll(".node-group").forEach((ng, sIdx) => {
+            const circle = ng.querySelector(".node-circle");
+            const baseR = parseFloat(ng.dataset.baseR) || 21;
+            const prob = vec[sIdx];
+            circle.setAttribute("r", (baseR * 0.78 + prob * 18).toFixed(1));
+            circle.style.fill = prob > (1 / n) ? "var(--max)" : "var(--paper)";
+          });
+          eqListEl.querySelectorAll(".board-eq-row").forEach(el => {
+            el.classList.toggle("hi", Number(el.dataset.stepRow) === history[idx].step);
+          });
+          info4.innerHTML = `Step <strong>n = ${history[idx].step}</strong> : π = ${fmtVec(vec, 3)}`;
+        };
+        tr.onmouseleave = () => {
+          svg4.querySelectorAll(".node-group").forEach(ng => {
+            const circle = ng.querySelector(".node-circle");
+            circle.setAttribute("r", ng.dataset.baseR || "21");
+            circle.style.fill = "";
+          });
+          eqListEl.querySelectorAll(".board-eq-row.hi").forEach(el => el.classList.remove("hi"));
+          info4.textContent = contexts["m4"].defaultInfo;
+        };
+      });
+    }
+
+    // Step count & Max Cap listeners
+    document.getElementById("stepsN").oninput = updatePart4And5;
+    document.getElementById("maxStepsCap").oninput = updatePart4And5;
+
+    document.getElementById("btnStep10").onclick = () => {
+      document.getElementById("stepsN").value = 10;
+      updatePart4And5();
+    };
+    document.getElementById("btnStep18").onclick = () => {
+      document.getElementById("stepsN").value = 18;
+      updatePart4And5();
+    };
+    document.getElementById("btnStep40").onclick = () => {
+      const cap = parseInt(document.getElementById("maxStepsCap").value, 10) || 100;
+      if (cap < 40) document.getElementById("maxStepsCap").value = 40;
+      document.getElementById("stepsN").value = 40;
+      updatePart4And5();
+    };
+    document.getElementById("btnStepCap").onclick = () => {
+      const cap = parseInt(document.getElementById("maxStepsCap").value, 10) || 100;
+      document.getElementById("stepsN").value = cap;
+      updatePart4And5();
+    };
+
+    // Range & Stretch listeners
+    ["rangeFrom", "rangeTo", "plotStretchX", "plotStretchY", "plotShift"].forEach(id => {
+      document.getElementById(id).oninput = () => {
+        if (lastChainData) renderTrajectoryChart(lastChainData.labels, lastChainData.history);
+      };
+    });
+
+    document.getElementById("btnRange0_18").onclick = () => {
+      const maxSteps = lastChainData ? lastChainData.history.length - 1 : 40;
+      document.getElementById("rangeFrom").value = 0;
+      document.getElementById("rangeTo").value = Math.min(18, maxSteps);
+      if (lastChainData) renderTrajectoryChart(lastChainData.labels, lastChainData.history);
+    };
+
+    document.getElementById("btnRange0_8").onclick = () => {
+      const maxSteps = lastChainData ? lastChainData.history.length - 1 : 40;
+      document.getElementById("rangeFrom").value = 0;
+      document.getElementById("rangeTo").value = Math.min(8, maxSteps);
+      if (lastChainData) renderTrajectoryChart(lastChainData.labels, lastChainData.history);
+    };
+
+    document.getElementById("btnRangeAll").onclick = () => {
+      const maxSteps = lastChainData ? lastChainData.history.length - 1 : 40;
+      document.getElementById("rangeFrom").value = 0;
+      document.getElementById("rangeTo").value = maxSteps;
+      if (lastChainData) renderTrajectoryChart(lastChainData.labels, lastChainData.history);
+    };
+
+    document.getElementById("btnResetPlot").onclick = () => {
+      const maxSteps = lastChainData ? lastChainData.history.length - 1 : 40;
+      document.getElementById("rangeFrom").value = 0;
+      document.getElementById("rangeTo").value = maxSteps;
+      document.getElementById("plotStretchX").value = 1;
+      document.getElementById("plotStretchY").value = 1;
+      document.getElementById("plotShift").value = 0;
+      if (lastChainData) renderTrajectoryChart(lastChainData.labels, lastChainData.history);
+    };
+
+    document.getElementById("btnWalk4").onclick = () => {
+      if (walkTimer) {
+        clearInterval(walkTimer);
+        walkTimer = null;
+        setHighlight("m4", null);
+        document.getElementById("btnWalk4").textContent = "Simulate 1 Random Walk";
+        return;
+      }
+
+      const n = states4.length;
+      let curr = parseInt(document.getElementById("initState").value, 10) || 0;
+      let step = 0;
+      const trail = [states4[curr]];
+      const info4 = document.getElementById("info4");
+      document.getElementById("btnWalk4").textContent = "Stop Walk";
+
+      setHighlight("m4", { type: "node", node: curr });
+      info4.innerHTML = `Random walk step 0: started at <strong>${states4[curr]}</strong>`;
+
+      walkTimer = setInterval(() => {
+        step++;
+        const row = mat4[curr];
+        const r = Math.random();
+        let acc = 0;
+        let next = curr;
+        for (let j = 0; j < n; j++) {
+          acc += row[j];
+          if (r <= acc) { next = j; break; }
+        }
+        trail.push(states4[next]);
+        setHighlight("m4", { type: "edge", f: curr, t: next });
+        info4.innerHTML = `Walk step ${step}: <strong>${states4[curr]} → ${states4[next]}</strong> &nbsp;|&nbsp; Path: ${trail.slice(-10).join(" → ")}`;
+        curr = next;
+
+        if (step >= 15) {
+          clearInterval(walkTimer);
+          walkTimer = null;
+          document.getElementById("btnWalk4").textContent = "Simulate 1 Random Walk";
+        }
+      }, 650);
+    };
+
+    document.getElementById("initState").onchange = updatePart4And5;
+
+    document.getElementById("btnBoard4").onclick = () => {
+      setupPart4And5(
+        ["A", "B", "C", "D"],
+        [
+          [0.6, 0.2, 0.2, 0],
+          [0,   0.2, 0.8, 0],
+          [0.5, 0,   0,   0.5],
+          [0.5, 0.5, 0,   0]
+        ]
+      );
+    };
+
+    document.getElementById("btnImportExplorer").onclick = () => {
+      if (!lastPart1State.labels.length) return;
+      const importedMat = lastPart1State.matrix.map((row, idx) => {
+        const s = row.reduce((a, b) => a + b, 0);
+        if (s === 0) {
+          const fix = Array(row.length).fill(0);
+          fix[idx] = 1;
+          return fix;
+        }
+        return row.map(v => Number(v.toFixed(3)));
+      });
+      setupPart4And5(lastPart1State.labels, importedMat);
+    };
+
+    document.getElementById("btnRand4").onclick = () => {
+      const randMat = [];
+      for (let i = 0; i < 4; i++) {
+        const k = i === 0 ? 3 : (Math.floor(Math.random() * 2) + 2);
+        const cols = [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, k);
+        const weights = cols.map(() => Math.floor(Math.random() * 8) + 1);
+        const wSum = weights.reduce((a, b) => a + b, 0);
+
+        const row = [0, 0, 0, 0];
+        let acc = 0;
+        for (let idx = 0; idx < cols.length; idx++) {
+          if (idx === cols.length - 1) {
+            row[cols[idx]] = Number((1 - acc).toFixed(2));
+          } else {
+            const p = Math.max(0.05, Number((weights[idx] / wSum).toFixed(2)));
+            row[cols[idx]] = p;
+            acc = Number((acc + p).toFixed(2));
+          }
+        }
+        randMat.push(row);
+      }
+      setupPart4And5(["A", "B", "C", "D"], randMat);
+    };
+
+    // ---------- INITIALIZE ALL SECTIONS ----------
+    syncPart1ModeUI();
+    runPart1();
+    renderPart2();
+    buildEditableMatrix("tbl3State", STATES_3, mat3, "m3", updatePart3);
+    updatePart3();
+    setupPart4And5(states4, mat4);
+  </script>
+</body>
+</html>
