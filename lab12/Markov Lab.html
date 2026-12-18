@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Markov Lab</title>
+<meta name="claude:search" content="Interactive lab: builds a Markov transition matrix from a letter sequence, generates new sequences from random numbers step by step, discretizes a numeric sequence into n states and computes D(i).">
+<style>
+:root{--paper:#f5efe2;--ink:#1b1a17;--muted:#5b5649;--rule:#1b1a17;--hair:#b9b09a;--accent:#9b1d1d;--good:#1f5c3a;--cell:#ebe3d0;--max:#f2d5c4;--serif-head:"Playfair Display",Georgia,"Times New Roman",serif;--serif-body:"Source Serif 4",Georgia,"Times New Roman",serif;--mono:"Courier New",Consolas,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#1d1c19;--ink:#ece5d3;--muted:#a9a290;--rule:#ece5d3;--hair:#4a463c;--accent:#e0826f;--good:#8fd3a8;--cell:#2a2822;--max:#4a2f25}}
+:root[data-theme="dark"]{--paper:#1d1c19;--ink:#ece5d3;--muted:#a9a290;--rule:#ece5d3;--hair:#4a463c;--accent:#e0826f;--good:#8fd3a8;--cell:#2a2822;--max:#4a2f25}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif-body);font-size:17px;line-height:1.55}
+.page{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+.masthead{text-align:center;border-bottom:4px double var(--rule);padding-bottom:10px}
+.dateline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--rule);padding:6px 0;align-items:center}
+.nameplate{font-family:var(--serif-head);font-weight:900;font-size:clamp(38px,8vw,80px);line-height:1;margin:14px 0 6px}
+.tagline{font-style:italic;color:var(--muted);margin:0}
+section{border-bottom:1px solid var(--rule);padding:24px 0}
+.kicker{text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:var(--accent);font-weight:600;margin:0 0 4px}
+h2{font-family:var(--serif-head);font-size:clamp(24px,4vw,34px);line-height:1.15;margin:0 0 10px}
+h3{font-family:var(--serif-head);font-size:19px;margin:14px 0 8px}
+.formula{font-family:var(--mono);background:var(--cell);padding:8px 12px;border-left:3px solid var(--accent);overflow-x:auto;font-size:14px;margin:10px 0 14px}
+label{display:block;font-family:var(--serif-head);font-weight:700;margin:12px 0 4px}
+input[type="text"],input[type="number"],select{font-family:var(--mono);font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--ink);padding:6px 8px}
+input[type="text"]{width:100%}
+input[type="range"]{accent-color:var(--accent);cursor:pointer;width:200px}
+.mode-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--cell);border:1px solid var(--hair);padding:8px 12px;margin:10px 0;font-family:var(--mono);font-size:13px}
+.mode-pill{font-family:var(--mono);font-size:12px;padding:2px 8px;border:1px solid var(--accent);color:var(--accent);font-weight:700}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+button{font-family:var(--serif-head);font-weight:700;font-size:14px;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:8px 14px;cursor:pointer}
+button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+button.active-mode{background:var(--accent);border-color:var(--accent);color:#fff}
+button.secondary{background:transparent;color:var(--ink)}
+.theme-btn{background:transparent;color:var(--ink);border:1px solid var(--ink);font-size:12px;padding:3px 9px}
+.error{color:var(--accent);font-weight:600}
+.ok{color:var(--good);font-weight:700}
+.table-wrap{overflow-x:auto;margin:10px 0 14px}
+table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:14px}
+th,td{border:1px solid var(--hair);padding:6px 8px;text-align:right}
+th{background:var(--cell);font-family:var(--serif-head);text-align:center}
+td.base,th.base{text-align:left;font-family:var(--serif-head);font-weight:700}
+td[data-f]{cursor:pointer}
+td.hi,tr.hi td{background:var(--max)!important;font-weight:700}
+td.row-hi{background:var(--cell)}
+.pairs-strip{display:flex;flex-wrap:wrap;gap:5px;font-family:var(--mono);font-size:13px;background:var(--cell);padding:8px 10px;border:1px solid var(--hair);margin:8px 0}
+.pair-chip{padding:2px 6px;border:1px solid var(--hair);background:var(--paper);cursor:pointer}
+.pair-chip:hover,.pair-chip.hi{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.diagram-card{border:1px solid var(--hair);background:var(--cell);padding:12px;overflow-x:auto}
+.diagram-card svg{width:100%;height:auto;display:block}
+.inspector{font-family:var(--mono);font-size:13px;padding:6px 10px;margin:8px 0;border-left:3px solid var(--accent);background:var(--cell);min-height:31px}
+.out-letter{display:inline-block;font-family:var(--mono);font-size:20px;padding:2px 8px;border:1px solid var(--hair);margin:2px;cursor:pointer;background:var(--paper)}
+.out-letter.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bar-track{background:var(--cell);border:1px solid var(--hair);height:14px;width:100%}
+.bar-fill{background:var(--accent);height:100%}
+.headline-box{border:3px double var(--rule);padding:12px 16px;margin:14px 0;text-align:center;font-family:var(--serif-head);font-weight:700;font-size:18px}
+.note{font-size:14px;color:var(--muted)}
+.kv{font-family:var(--mono);font-size:14px}
+</style></head>
+<body><div class="page">
+<header class="masthead">
+<div class="dateline"><span>Lab 12 · Markov generator · whiteboard reconstruction</span><button class="theme-btn" onclick="toggleTheme()">light / dark</button></div>
+<div class="nameplate">Markov Lab</div>
+<p class="tagline">Sequence → counts → matrix → intervals → new sequence, and numbers → states → D(i).</p>
+</header>
+<div id="app"></div>
+</div>
+<script>
+const L="ABCDEFGHIJ",BOARD_OUT="ADCABBBCADBDBBCA",BOARD_SP="ABCDCDDAAA";
+const st={n:4,S:"ABBDCADBCA",src:"board",r:"7 6 5 2 1 3 5 4 9 4 9 2 1 4 5",seed:7,steps:15,sm:"fixed",start:"A",num:"23,45,61,72,54,68,79,29,36,31",vm:"level",rule:"ceil",cur:Infinity,hl:null,play:null};
+let NS=0,timer=null;
+const fm=(x,d=4)=>String(+x.toFixed(d)),fp=x=>String(+(x*100).toFixed(2))+"%";
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function parseR(s){return s.trim().split(/[\s,;]+/).filter(Boolean).map(t=>/^\d$/.test(t)?+t/10:parseFloat(t)).filter(x=>!isNaN(x))}
+function parseN(s){return s.split(/[\s,;]+/).filter(Boolean).map(Number).filter(x=>!isNaN(x))}
+
+function model(){
+  const n=st.n,A=L.slice(0,n).split(""),S=st.S.toUpperCase().replace(/[^A-J]/g,"").split("");
+  const bad=[...new Set(S.filter(c=>!A.includes(c)))];
+  const N=A.map(()=>A.map(()=>0)),pairs=[];
+  for(let k=0;k+1<S.length;k++){const i=A.indexOf(S[k]),j=A.indexOf(S[k+1]);if(i>=0&&j>=0){N[i][j]++;pairs.push({k,i,j})}}
+  const rowT=N.map(r=>r.reduce((a,b)=>a+b,0));
+  const P=N.map((r,i)=>r.map(c=>rowT[i]?c/rowT[i]:1/n));
+  const cnt=A.map(c=>S.filter(x=>x===c).length);
+  const pi0=cnt.map(c=>S.length?c/S.length:0);
+  return{A,S,bad,N,pairs,rowT,P,cnt,pi0};
+}
+
+function gen(M){
+  const n=M.A.length,T=[];
+  let rs=st.src==="board"?parseR(st.r):(()=>{const g=rng(st.seed);return Array.from({length:st.steps+1},()=>Math.round(g()*1000)/1000)})();
+  let s0=Math.max(0,M.A.indexOf(st.start));
+  if(st.sm==="sample"){
+    const r0=rs[0]??0;let c=0;s0=n-1;
+    for(let j=0;j<n;j++){c+=M.pi0[j];if(r0<c){s0=j;break}}
+    rs=rs.slice(1);
+  }
+  const seq=[s0];
+  for(let k=0;k<st.steps&&k<rs.length;k++){
+    const r=rs[k],cur=seq[seq.length-1],row=M.P[cur];
+    const pos=row.map((p,j)=>j).filter(j=>row[j]>0);
+    let cum=0,to=-1,lo=0,hi=0;
+    for(const j of pos){if(r<cum+row[j]-1e-12){to=j;lo=cum;hi=cum+row[j];break}cum+=row[j]}
+    if(to<0){to=pos[pos.length-1];lo=cum-row[to];hi=cum}
+    T.push({k:k+1,cur,r,lo,hi,to});seq.push(to);
+  }
+  return{seq,T,rs,s0};
+}
+
+function numeric(){
+  const n=st.n,X=parseN(st.num),mn=Math.min(...X),mx=Math.max(...X),f=(mx-mn)/n;
+  const levels=Array.from({length:n},(_,k)=>({lab:L[k],lo:mn+k*f,hi:mn+(k+1)*f}));
+  const stt=X.map((v,i)=>{let k=st.rule==="floor"?Math.floor((v-mn)/f)+1:(v<=mn?1:Math.ceil((v-mn)/f-1e-9));k=Math.min(n,Math.max(1,k));return{i:i+1,v,z:(v-mn)/f,k,letter:L[k-1]}});
+  const sv=stt.map(s=>st.vm==="level"?levels[s.k-1].hi:s.k);
+  const maxSp=Math.max(...sv);
+  const D=X.map(x=>(x-maxSp)/f);
+  return{X,mn,mx,f,levels,stt,sv,maxSp,D,Sp:stt.map(s=>s.letter).join("")};
+}
+
+function hlCell(i,j){st.hl=(st.hl&&st.hl.i===i&&st.hl.j===j)?null:{i,j};render()}
+function stepBy(d){st.hl=null;st.cur=Math.max(0,Math.min(NS,st.cur+d));render()}
+function togglePlay(){
+  if(st.play){clearInterval(timer);st.play=null}
+  else{st.play=true;timer=setInterval(()=>{if(st.cur>=NS){togglePlay();return}stepBy(1)},800)}
+  render();
+}
+function applyAll(){
+  st.n=+document.getElementById('inN').value;
+  st.src=document.getElementById('inSrc').value;
+  st.seed=+document.getElementById('inSeed').value;
+  st.steps=Math.max(1,+document.getElementById('inSteps').value|0);
+  st.sm=document.getElementById('inSm').value;
+  st.start=document.getElementById('inStart').value;
+  st.S=document.getElementById('inS').value;
+  if(st.src==="board") st.r=document.getElementById('inR').value;
+  st.num=document.getElementById('inNum').value;
+  st.rule=document.getElementById('inRule').value;
+  if(!L.slice(0,st.n).includes(st.start)) st.start='A';
+  if(st.play){clearInterval(timer);st.play=null}
+  st.hl=null; st.cur=Infinity;
+  render();
+}
+function hov(i){
+  document.querySelectorAll('[data-d]').forEach(e=>e.classList.toggle('hi',+e.dataset.d===i));
+  document.querySelectorAll('[data-pt]').forEach(e=>e.setAttribute('r',+e.dataset.pt===i?7:4));
+}
+function toggleTheme(){const r=document.documentElement;const c=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',c==='dark'?'light':'dark')}
+
+function stationary(P){let pi=P.map(()=>1/P.length);for(let t=0;t<5000;t++)pi=pi.map((_,j)=>pi.reduce((s,x,i)=>s+x*P[i][j],0));return pi}
+function convergence(M){
+  const n=M.A.length,P=M.P,want=new Set([15,50,200,1000,5000]),cnt=Array(n).fill(0),out=[];
+  const g=rng(st.seed);
+  const pick=(row,r)=>{let c=0,last=0;for(let j=0;j<row.length;j++){if(row[j]<=0)continue;last=j;if(r<c+row[j]-1e-12)return j;c+=row[j]}return last};
+  let cur=Math.max(0,M.A.indexOf(st.start));cnt[cur]++;
+  for(let len=2;len<=5000;len++){cur=pick(P[cur],g());cnt[cur]++;if(want.has(len))out.push({len,pct:cnt.map(c=>c/len)})}
+  return out;
+}
+function render(){
+  const M=model(),G=gen(M),A=M.A,n=st.n;
+  NS=G.T.length;st.cur=Math.max(0,Math.min(st.cur,NS));
+  const cur=st.cur,cs=cur>0?G.T[cur-1]:null;
+  const hlc=st.hl||(cs?{i:cs.cur,j:cs.to}:null);
+  const cls=(i,j)=>hlc&&hlc.i===i&&hlc.j===j?"hi":(hlc&&hlc.i===i?"row-hi":"");
+  const outStr=G.seq.map(i=>A[i]).join("");
+  const head=A.map(c=>`<th>${c}</th>`).join("");
+  const badMsg=M.bad.length?`<p class="error">Letters ${M.bad.join(", ")} are outside the ${n} states. Raise n or edit S.</p>`:"";
+  const zeroRows=M.rowT.map((t,i)=>t?null:A[i]).filter(Boolean);
+
+  const pairsHtml=M.pairs.map((p,k)=>`<span class="pair-chip ${hlc&&hlc.i===p.i&&hlc.j===p.j?'hi':''}" onclick="hlCell(${p.i},${p.j})">${k+1}. ${A[p.i]}→${A[p.j]}</span>`).join("");
+  const Ntab=`<div class="table-wrap"><table><tr><th class="base">from ↓ / to →</th>${head}<th>row total</th></tr>${A.map((a,i)=>`<tr><td class="base">${a}</td>${A.map((b,j)=>`<td class="${cls(i,j)}" data-f onclick="hlCell(${i},${j})">${M.N[i][j]}</td>`).join("")}<td>${M.rowT[i]}</td></tr>`).join("")}</table></div>`;
+  const Ptab=`<div class="table-wrap"><table><tr><th class="base">P(i,j)</th>${head}<th>row sum</th></tr>${A.map((a,i)=>`<tr><td class="base">${a}</td>${A.map((b,j)=>`<td class="${cls(i,j)}" data-f onclick="hlCell(${i},${j})">${fm(M.P[i][j],3)}</td>`).join("")}<td>${fm(M.P[i].reduce((x,y)=>x+y,0),3)}</td></tr>`).join("")}</table></div>`;
+  const pi0Tab=`<div class="table-wrap"><table><tr><th class="base">letter</th><th>count in S</th><th>π₀ = count / ${M.S.length}</th><th>percent</th></tr>${A.map((a,i)=>`<tr><td class="base">${a}</td><td>${M.cnt[i]}</td><td>${fm(M.pi0[i],3)}</td><td>${fp(M.pi0[i])}</td></tr>`).join("")}</table></div>`;
+
+  let iv=[];A.forEach((a,i)=>{let lo=0;M.P[i].forEach((p,j)=>{if(p>0){iv.push(`<tr class="${hlc&&hlc.i===i&&hlc.j===j?'hi':''}"><td class="base">${a}</td><td class="base">${A[j]}</td><td>${fm(p,3)}</td><td>${fm(lo,3)}</td><td>${fm(lo+p,3)}</td></tr>`);lo+=p}})});
+  const ivTab=`<div class="table-wrap"><table><tr><th class="base">from</th><th class="base">to</th><th>P</th><th>lower</th><th>upper</th></tr>${iv.join("")}</table></div>`;
+
+  const bw=520,x0=60,rh=40;
+  let ivSvg=`<svg viewBox="0 0 ${x0+bw+30} ${n*rh+24}">`;
+  A.forEach((a,i)=>{const y=18+i*rh;let lo=0;
+    ivSvg+=`<text x="8" y="${y+17}" style="font-family:var(--serif-head);font-weight:700;font-size:16px;fill:var(--ink)">${a}</text><rect x="${x0}" y="${y}" width="${bw}" height="24" style="fill:var(--paper);stroke:var(--hair)"/>`;
+    M.P[i].forEach((p,j)=>{if(p<=0)return;
+      ivSvg+=`<g><rect x="${x0+lo*bw}" y="${y}" width="${p*bw}" height="24" style="fill:${j%2?'var(--max)':'var(--accent)'};opacity:.5;stroke:var(--ink);stroke-width:.5"/><text x="${x0+(lo+p/2)*bw}" y="${y+16}" text-anchor="middle" style="font-family:var(--mono);font-size:12px;fill:var(--ink)">${A[j]} ${fm(p,2)}<title>${a}→${A[j]}: [${fm(lo,3)}, ${fm(lo+p,3)})</title></text></g>`;lo+=p});
+    if(cs&&cs.cur===i){const x=x0+cs.r*bw;ivSvg+=`<line x1="${x}" x2="${x}" y1="${y-6}" y2="${y+30}" style="stroke:var(--accent);stroke-width:3"/><text x="${x}" y="${y-8}" text-anchor="middle" style="font-family:var(--mono);font-size:12px;font-weight:700;fill:var(--accent)">r=${fm(cs.r,2)}</text>`}
+  });
+  ivSvg+="</svg>";
+
+  const rsUsed=G.rs.slice(0,G.T.length+(st.sm==="sample"?0:0));
+  const traceRows=G.T.map(t=>`<tr class="${t.k===cur?'hi':''}" onclick="st.cur=${t.k};st.hl=null;render()"><td>${t.k}</td><td class="base">${A[t.cur]}</td><td>${fm(t.r,3)}</td><td>${A.map((b,j)=>`${b}:${fm(M.P[t.cur][j],2)}`).join(" ")}</td><td>[${fm(t.lo,3)}, ${fm(t.hi,3)})</td><td class="base">${A[t.to]}</td></tr>`).join("");
+  const outLetters=G.seq.map((i,k)=>`<span class="out-letter ${k===cur?'cur':''}" onclick="st.cur=${k};st.hl=null;render()">${A[i]}</span>`).join("");
+  let insp;
+  if(cs){insp=`Step ${cs.k}: current letter ${A[cs.cur]}. Row ${A[cs.cur]} of P has intervals ${A.map((b,j)=>M.P[cs.cur][j]>0?`${b}:[${fm(M.P[cs.cur].slice(0,j).reduce((a,b)=>a+b,0),3)}, ${fm(M.P[cs.cur].slice(0,j+1).reduce((a,b)=>a+b,0),3)})`:null).filter(Boolean).join("  ")}. r = ${fm(cs.r,3)} falls in [${fm(cs.lo,3)}, ${fm(cs.hi,3)}) → next letter ${A[cs.to]}.`}
+  else{insp=`Start: letter ${A[G.s0]}. Press Next to draw the first random number.`}
+
+  const oc=A.map((_,j)=>G.seq.filter(x=>x===j).length),tot=G.seq.length;
+  const anTab=`<div class="table-wrap"><table><tr><th class="base">letter</th><th>train count</th><th>train %</th><th>output count</th><th>output %</th><th>bar (output)</th></tr>${A.map((a,j)=>`<tr><td class="base">${a}</td><td>${M.cnt[j]}</td><td>${fp(M.pi0[j])}</td><td>${oc[j]}</td><td>${fp(oc[j]/tot)}</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill" style="width:${oc[j]/tot*100}%"></div></div></td></tr>`).join("")}</table></div>`;
+  const conv=convergence(M),pis=stationary(M.P);
+  const cc=i=>`hsl(${Math.round(i*360/n)},65%,45%)`;
+  const CW=640,CH=260,cl=50,cr=30,ct=14,cb=30;
+  const xs=k=>cl+k*(CW-cl-cr)/Math.max(1,conv.length-1),ys=p=>CH-cb-p*(CH-ct-cb);
+  let cvs=`<svg viewBox="0 0 ${CW} ${CH}">`;
+  [0,.25,.5,.75,1].forEach(p=>{cvs+=`<line x1="${cl}" x2="${CW-cr}" y1="${ys(p)}" y2="${ys(p)}" style="stroke:var(--hair)"/><text x="${cl-6}" y="${ys(p)+4}" text-anchor="end" style="font-family:var(--mono);font-size:11px;fill:var(--muted)">${p*100}%</text>`});
+  conv.forEach((c,k)=>{cvs+=`<text x="${xs(k)}" y="${CH-cb+16}" text-anchor="middle" style="font-family:var(--mono);font-size:11px;fill:var(--muted)">${c.len}</text>`});
+  A.forEach((a,i)=>{cvs+=`<polyline points="${conv.map((c,k)=>xs(k)+","+ys(c.pct[i])).join(" ")}" style="fill:none;stroke:${cc(i)};stroke-width:2"><title>${a}</title></polyline><line x1="${cl}" x2="${CW-cr}" y1="${ys(pis[i])}" y2="${ys(pis[i])}" style="stroke:${cc(i)};stroke-dasharray:5 4"/>`});
+  cvs+="</svg>";
+  const convTab=`<div class="table-wrap"><table><tr><th>length</th>${A.map(a=>`<th>${a}</th>`).join("")}</tr>${conv.map(c=>`<tr><td>${c.len}</td>${c.pct.map(p=>`<td>${fp(p)}</td>`).join("")}</tr>`).join("")}<tr><td class="base">stationary π</td>${pis.map(p=>`<td>${fp(p)}</td>`).join("")}</tr></table></div>`;
+  const convHtml=`<h3>Convergence: output % vs length (seeded random, seed ${st.seed})</h3><div class="diagram-card">${cvs}</div><p class="note">Solid lines: output percentages. Dashed lines: stationary distribution of P (π = πP). Colours: ${A.map((a,i)=>`<span style="color:${cc(i)};font-weight:700">${a}</span>`).join(" ")}</p>${convTab}`;
+  const boardOk=st.n===4&&outStr===BOARD_OUT;
+
+  const Xs=parseN(st.num),mn=Math.min(...Xs),mx=Math.max(...Xs);
+  const Nn=numeric();
+  const W=640,H=300,pl=54,pr=80,pt=16,pb=30,NX=Nn.X.length,span=(Nn.mx-Nn.mn)||1;
+  const xp=i=>pl+i*(W-pl-pr)/Math.max(1,NX-1),yp=v=>H-pb-(v-Nn.mn)/span*(H-pb-pt);
+  let plot=`<svg viewBox="0 0 ${W} ${H}">`;
+  Nn.levels.forEach(lv=>{const y=yp(lv.hi);plot+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="${W-pr+6}" y="${y+4}" style="font-family:var(--mono);font-size:12px;fill:var(--ink)">${lv.lab} = ${fm(lv.hi,2)}</text>`});
+  plot+=`<polyline points="${Nn.X.map((v,i)=>xp(i)+','+yp(v)).join(' ')}" style="fill:none;stroke:var(--ink);stroke-width:1.5"/>`;
+  Nn.X.forEach((v,i)=>{plot+=`<g onmouseenter="hov(${i})" onmouseleave="hov(-1)" style="cursor:pointer"><circle data-pt="${i}" cx="${xp(i)}" cy="${yp(v)}" r="4" style="fill:var(--paper);stroke:var(--accent);stroke-width:2"><title>S(${i+1}) = ${v} → state ${Nn.stt[i].letter}</title></circle><text x="${xp(i)}" y="${H-pb+14}" text-anchor="middle" style="font-family:var(--mono);font-size:11px;fill:var(--muted)">${i+1}</text></g>`});
+  plot+="</svg>";
+
+  const levTab=`<div class="table-wrap"><table><tr><th class="base">state</th><th>lower (excl.)</th><th>upper (level)</th><th>value used in max(S′)</th></tr>${Nn.levels.map((lv,k)=>`<tr><td class="base">${lv.lab}</td><td>${fm(lv.lo,2)}</td><td>${fm(lv.hi,2)}</td><td>${st.vm==="level"?fm(lv.hi,2):k+1}</td></tr>`).join("")}</table></div>`;
+  const mapTab=`<div class="table-wrap"><table><tr><th>i</th><th>S(i)</th><th>(S(i) − min)/f</th><th>k (band)</th><th class="base">S′(i)</th></tr>${Nn.stt.map(s=>`<tr data-d="${s.i-1}" onmouseenter="hov(${s.i-1})" onmouseleave="hov(-1)"><td>${s.i}</td><td>${s.v}</td><td>${fm(s.z,4)}</td><td>${s.k}</td><td class="base">${s.letter}</td></tr>`).join("")}</table></div>`;
+  const dTab=`<div class="table-wrap"><table><tr><th>i</th><th>S(i)</th><th>S′(i)</th><th>value of S′(i)</th><th>S(i) − max(S′)</th><th>calculation</th><th class="base">D(i)</th></tr>${Nn.X.map((x,i)=>`<tr data-d="${i}" onmouseenter="hov(${i})" onmouseleave="hov(-1)"><td>${i+1}</td><td>${x}</td><td class="base">${Nn.stt[i].letter}</td><td>${Nn.sv[i]}</td><td>${fm(x-Nn.maxSp,2)}</td><td>(${x} − ${fm(Nn.maxSp,2)}) / ${fm(Nn.f,2)}</td><td class="base">${fm(Nn.D[i],4)}</td></tr>`).join("")}</table></div>`;
+  const spOk=st.n===4&&Nn.Sp===BOARD_SP;
+
+  const sec=(kick,title,body)=>`<section><p class="kicker">${kick}</p><h2>${title}</h2>${body}</section>`;
+  const opt=(v,t,s)=>`<option value="${v}" ${s?"selected":""}>${t}</option>`;
+  const controls=`<div class="btn-row"><button onclick="applyAll()">▶ Generate</button><span class="note">Edit any field below, then press Generate. Nothing is recalculated until you do.</span></div><div class="mode-bar">
+    <span>Rounding <select id="inRule"><option value="ceil" ${st.rule==="ceil"?"selected":""}>up ⌈·⌉</option><option value="floor" ${st.rule==="floor"?"selected":""}>down ⌊·⌋+1</option></select></span><span>Sequence S <input type="text" id="inS" value="${st.S}" style="width:200px"></span><span><b>States n</b> <input type="range" min="2" max="10" value="${st.n}" id="inN"> <span class="mode-pill">n = ${st.n}</span></span>
+    <span>Random source <select id="inSrc">${opt("board","Board digits (r = d/10)",st.src==="board")}${opt("seeded","Seeded random",st.src==="seeded")}</select></span>
+    <span>Seed <input type="number" value="${st.seed}" style="width:80px" id="inSeed"></span>
+    <span>Steps <input type="number" min="1" max="200" value="${st.steps}" style="width:70px" id="inSteps"></span>
+    <span>Start <select id="inSm">${opt("fixed","fixed letter",st.sm==="fixed")}${opt("sample","sample from π₀ (uses r₀)",st.sm==="sample")}</select>
+      <select id="inStart">${A.map(a=>`<option ${a===st.start?'selected':''}>${a}</option>`).join("")}</select></span>
+  </div>`;
+
+  const s0=sec("0 · The idea","From sequence to matrix and back",`
+    <p>Count how often each letter is followed by each other letter, divide each row by its total, and you get a transition matrix. To generate, cut each row into intervals whose widths are the probabilities and use a random number to pick the next letter.</p>
+    <div class="formula">N(i,j) = number of times i is followed by j in S<br>P(i,j) = N(i,j) / Σₖ N(i,k)<br>π₀(i) = count of i in S / |S|<br>f(n) = (max S − min S) / n &nbsp;&nbsp; state(x) = ⌈(x − min S)/f⌉<br>D(i) = (S(i) − max S′) / f(n)</div>`);
+
+  const s1=sec("1 · Training sequence","Pairs and the count matrix N",`
+    ${badMsg}
+    <label>Training sequence S (letters)</label>
+    <p class="note">Sequence S is set in the control panel at the top.</p>
+    <p class="note">${M.S.length} letters → ${M.pairs.length} transitions. Click a pair or a cell to highlight it.</p>
+    <div class="pairs-strip">${pairsHtml}</div>
+    <h3>Count matrix N</h3>${Ntab}
+    <div class="formula">row totals: ${A.map((a,i)=>`${a}: ${M.rowT[i]}`).join(" , ")}</div>`);
+
+  const s2=sec("2 · Transition matrix","P = N / row total",`
+    ${Ptab}
+    <div class="formula">${A.map((a,i)=>`P(${a},·) = [${A.map((b,j)=>`${M.N[i][j]}/${M.rowT[i]||'—'}`).join(", ")}]`).join("<br>")}</div>
+    ${zeroRows.length?`<p class="error">Rows ${zeroRows.join(", ")} never occur in S, so they are uniform (1/n) here.</p>`:""}`);
+
+  const s3=sec("3 · Initial vector","π₀ from the letter counts in S",`${pi0Tab}<p class="note">π₀ = (${M.pi0.map(x=>fm(x,2)).join(", ")}). Used only if Start = sample.</p>`);
+
+  const s4=sec("4 · Cumulative intervals","Each row of P cut on the line from 0 to 1",`
+    <div class="diagram-card">${ivSvg}</div>${ivTab}
+    <p class="note">Hover a segment for its exact interval. The red line marks the random number of the selected step.</p>`);
+
+  const s5=sec("5 · Generator","Throw r, find the interval, pick the next letter",`
+    <div class="grid-2">
+      <div>
+        <label>${st.src==="board"?"Random numbers (board digits: 7 means r = 0.7)":"Random numbers generated from the seed"}</label>
+        <input type="text" ${st.src==="board"?"":"disabled"} value="${st.src==="board"?st.r:G.rs.map(x=>fm(x,3)).join(" ")}" id="inR">
+        <p class="note">Used: ${G.rs.slice(st.sm==="sample"?1:0,st.sm==="sample"?1+G.T.length:G.T.length).map(x=>fm(x,3)).join(", ")}</p>
+      </div>
+      <div><label>Playback</label><div class="btn-row">
+        <button onclick="stepBy(-1)">◀ Prev</button><button onclick="stepBy(1)">Next ▶</button>
+        <button onclick="togglePlay()">${st.play?'Pause':'Play'}</button><button class="secondary" onclick="st.cur=0;st.hl=null;render()">Reset</button>
+        ${st.src==="seeded"?`<button class="secondary" onclick="st.seed++;st.cur=0;render()">Re-roll</button>`:""}
+      </div></div>
+    </div>
+    <div class="inspector">${insp}</div>
+    <div class="diagram-card" style="margin-top:8px">${ivSvg}</div>
+    <h3>Output sequence (click a letter)</h3><div>${outLetters}</div>
+    <h3>Step trace</h3>
+    <div class="table-wrap"><table><tr><th>step</th><th class="base">current</th><th>r</th><th class="base" style="text-align:left">P(·|current)</th><th>interval hit</th><th class="base">next</th></tr>${traceRows}</table></div>`);
+
+  const s6=sec("6 · Output analysis","Frequencies of the generated letters",`
+    ${anTab}${convHtml}
+    <div class="headline-box">Output: ${outStr}<br><span style="font-size:14px;color:var(--muted)">length ${tot}, ${G.T.length} transitions</span></div>
+    ${st.n===4?`<p class="${boardOk?'ok':'error'}">${boardOk?"✓ Identical to the board's OUT (ADCABBBCADBDBBCA) with the board digits.":"Differs from the board's OUT (ADCABBBCADBDBBCA). Board digits are used only when the source is set to Board digits and the training sequence is unchanged."}</p>`:""}`);
+
+  const s7=sec("7 · Numeric sequence","Discretize into n states with f(n)",`
+    <label>Numeric sequence S</label>
+    <input type="text" value="${st.num}" id="inNum">
+    <div class="formula">max S = ${fm(Nn.mx,2)} , min S = ${fm(Nn.mn,2)} , n = ${st.n}<br>f(n) = (${fm(Nn.mx,2)} − ${fm(Nn.mn,2)}) / ${st.n} = ${fm(Nn.f,4)}</div>
+    <h3>Levels</h3>${levTab}
+    <h3>Mapping of each value to a state</h3>${mapTab}
+    <div class="formula">S′ = ${Nn.Sp}   (digits ${Nn.stt.map(s=>s.k).join("")})${spOk?"   ✓ matches board S′ = ABCDCDDAAA":""}</div>
+    <h3>Plot (hover a point to highlight its row)</h3>
+    <div class="diagram-card">${plot}</div>`);
+
+  const s8=sec("8 · Scaled distance","D(i) = (S(i) − max S′) / f(n)",`
+    <div class="btn-row"><span class="note">value of a state in S′ =</span>
+      <button class="${st.vm==='level'?'active-mode':'secondary'}" onclick="st.vm='level';render()">level (upper bound)</button>
+      <button class="${st.vm==='index'?'active-mode':'secondary'}" onclick="st.vm='index';render()">state index (A=1 … )</button></div>
+    <div class="formula">max S′ = max of values of ${Nn.Sp.split("").join(", ")} = ${fm(Nn.maxSp,2)}</div>
+    ${dTab}
+    <div class="headline-box">D = ${Nn.D.map(x=>fm(x,4)).join(" , ")}</div>`);
+
+  document.getElementById("app").innerHTML=controls+s0+s1+s2+s3+s4+s5+s6+s7+s8;
+}
+render();
+</script>
+</body></html>
